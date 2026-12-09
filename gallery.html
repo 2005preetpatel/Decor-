@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ceremonies — Porwal Tent &amp; Decor</title>
+<meta name="description" content="Haldi, mehndi, events, sangeet, mandap and reception décor by Porwal Tent &amp; Decor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&amp;family=Manrope:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+<!-- Shared with the home page: palette, the navbar capsule and the footer. -->
+<link rel="stylesheet" href="assets/hero-scene.css">
+<!-- This page only. -->
+<link rel="stylesheet" href="assets/story.css">
+<link rel="stylesheet" href="assets/gallery.css">
+<style>
+  :root{
+    --cream:#f6f1e7; --gold:#c9a24b; --gold-light:#efd79a;
+  }
+  html{ scroll-behavior:auto; }
+  /* The whole page, at the size it is meant to be read.
+
+     Everything was sized to be viewed at about 80% browser zoom. Dropping the
+     root from 16px to 12.8px is that 80%, applied once: every rem on the site
+     - type, padding, gaps, and the max-widths that set how wide the reel, the
+     gallery and the text columns run - comes down with it.
+
+     vw values are deliberately left alone. Browser zoom does not change them
+     in physical terms: at 80% the viewport reports proportionally more CSS
+     pixels, so a 5vw heading covers the same amount of screen either way.
+     Scaling them here would shrink the page past what zooming out did. */
+  html{ font-size:80%; }
+  /* Cream, not the home page's navy: there is no hero here to sit behind, and
+     a dark body would flash before the first paint of a cream page. */
+  body{
+    font-family:'Manrope',sans-serif;
+    background:#f8f5ef;
+    color:#2c2620;
+    margin:0;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{ background:var(--gold); color:#f8f5ef; }
+</style>
+<link rel="icon" type="image/png" href="assets/brand/porwal-icon.png">
+</head>
+<body>
+
+<!-- ===================== NAVBAR =====================
+     Lifted verbatim from index.html, with `is-in` set from the start (no
+     cinematic to wait for) and the anchors pointed back at the home page. -->
+<header class="nav-cinematic is-in" style="z-index:60;">
+    <div class="nav-pill">
+
+        <a href="index.html" class="nav-brand" aria-label="Porwal Tent &amp; Decor, home">
+            <img class="nav-logo" src="assets/brand/porwal-logo.png" width="640" height="262" alt="" decoding="async">
+        </a>
+
+        <nav class="nav-links" aria-label="Primary">
+            <a href="index.html#work" class="nav-link"><span>Gallery</span></a>
+            <a href="index.html#contact" class="nav-link"><span>Contact</span></a>
+        </nav>
+
+        <!-- Below 768px the nav above is display:none, and the markup that
+             used to drive a mobile menu went with the removed sections — so
+             phones had no navigation at all. Two links do not need a drawer;
+             they fit inline at a smaller size. -->
+        <nav class="nav-compact" aria-label="Primary">
+            <a href="index.html#work" class="nav-link"><span>Gallery</span></a>
+            <a href="index.html#contact" class="nav-link"><span>Contact</span></a>
+        </nav>
+
+        <span class="nav-rule" aria-hidden="true"></span>
+
+        <a href="index.html#contact" class="nav-cta">
+            <span class="nav-cta-text"><span class="nav-cta-long">Reserve a </span>Consult</span>
+            <span class="nav-cta-arrow" aria-hidden="true">&#8594;</span>
+        </a>
+
+    </div>
+</header>
+
+<!-- gallery.js builds everything inside this: the ceremony tiles, or with
+     ?c=<ceremony> (gallery.html?c=haldi) that ceremony's photos. The
+     ceremonies and their photos live in assets/gallery-data.js. -->
+<main id="galleryRoot" class="story gal"></main>
+
+<!-- ===================== FOOTER =====================
+     Mirrors the footer in index.html. If you change one, change both. -->
+<footer class="site-footer">
+
+    <!-- ivory: the ask -->
+    <section class="foot-cta">
+        <p class="foot-eyebrow">Enquiries</p>
+        <h2 class="foot-line">Let&rsquo;s stage something<br><em>worth remembering.</em></h2>
+        <a class="foot-btn" href="https://wa.me/919252448685?text=Hello%20Porwal%20Tent%20%26%20Decor%2C%20I%27d%20like%20to%20talk%20about%20decor%20for%20an%20upcoming%20celebration." target="_blank" rel="noopener" title="Chat on WhatsApp: +91 92524 48685">
+            <span class="foot-btn-text">Start a conversation</span>
+            <span class="foot-btn-arrow" aria-hidden="true">&#8594;</span>
+        </a>
+    </section>
+
+    <!-- ink: the detail -->
+    <div class="foot-dark">
+        <div class="foot-grain" aria-hidden="true"></div>
+        <div class="foot-halo" aria-hidden="true"></div>
+
+        <div class="foot-inner">
+            <div class="foot-cols">
+                <div class="foot-col foot-col-brand">
+                    <a class="foot-logo" href="index.html" aria-label="Porwal Tent &amp; Decor, home">
+                        <img src="assets/brand/porwal-logo.png" width="640" height="262" alt="" loading="lazy" decoding="async">
+                    </a>
+                    <p class="foot-blurb">Wedding, birthday and event d&eacute;cor &mdash;
+                        styled with story, colour and light.</p>
+                </div>
+
+                <nav class="foot-col" aria-label="Explore">
+                    <h3 class="foot-head">Explore</h3>
+                    <a class="foot-link" href="index.html#work">Gallery</a>
+                    <a class="foot-link" href="index.html">Home</a>
+                </nav>
+
+                <nav class="foot-col" aria-label="Connect">
+                    <h3 class="foot-head">Connect</h3>
+                    <a class="foot-link" href="https://www.instagram.com/porwaltentbwm/" target="_blank" rel="noopener">Instagram</a>
+                    <a class="foot-link" href="https://wa.me/919252448685" target="_blank" rel="noopener" title="Chat on WhatsApp: +91 92524 48685">WhatsApp</a>
+                </nav>
+
+            </div>
+
+            <!-- Oversized and clipped by the footer's own edge. Outlined rather
+                 than filled so it reads as watermark, not as a headline. -->
+
+            <div class="foot-base">
+                <p class="foot-copy">&copy; 2026 Porwal Tent &amp; Decor. All rights reserved.</p>
+                <a class="foot-top" href="index.html">
+                    <span>Back to top</span>
+                    <span class="foot-top-arrow" aria-hidden="true">&#8593;</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+</footer>
+
+<script src="assets/config.js"></script>
+<script src="assets/media.js"></script>
+<script src="assets/cms.js"></script>
+<script src="assets/gallery-data.js"></script>
+<script src="assets/viewer.js"></script>
+<script src="assets/nav-menu.js"></script>
+<script src="assets/gallery.js"></script>
+</body>
+</html>

@@ -28,7 +28,9 @@ export async function startMock({ port = 0, cloudName = 'democloud', db = seed()
   const users = new Map();           // email -> {id, password}
   const tokens = new Map();          // access token -> user id
   const uploads = [];                // log of uploads for assertions
-  const state = { db, users, uploads, deleted: [], failNextUpload: 0 };
+  // recoveries: "forgot password" emails asked for. authDown: the sign-in
+  // service drops every connection, like a paused or deleted Supabase project.
+  const state = { db, users, uploads, deleted: [], failNextUpload: 0, recoveries: [], authDown: false };
 
   function addUser(email, password, admin) {
     const id = uuid();
@@ -49,6 +51,13 @@ export async function startMock({ port = 0, cloudName = 'democloud', db = seed()
       user: { id: u.id, aud: 'authenticated', role: 'authenticated', email, app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() },
     };
   }
+  // What the link in a "choose a new password" email lands on: the page's
+  // address with a short-lived sign-in after the #.
+  state.recoveryHash = function (email, type = 'recovery') {
+    const s = session(email);
+    return `#access_token=${s.access_token}&expires_at=${s.expires_at}&expires_in=3600&refresh_token=${s.refresh_token}&token_type=bearer&type=${type}`;
+  };
+  state.passwordOf = (email) => (users.get(email) || {}).password;
 
   const who = (req) => {
     const t = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
@@ -223,6 +232,21 @@ export async function startMock({ port = 0, cloudName = 'democloud', db = seed()
   /* ------------------------------------------------------- auth ---------- */
   async function auth(req, res, url, body) {
     const json = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
+    if (state.authDown) { req.socket.destroy(); return; }
+    if (url.pathname === '/auth/v1/recover' && req.method === 'POST') {
+      state.recoveries.push({ email: body.email, redirectTo: url.searchParams.get('redirect_to') });
+      return json(200, {});            // the same answer whether or not the email exists, like the real one
+    }
+    if (url.pathname === '/auth/v1/user' && req.method === 'PUT') {
+      const u = [...users.values()].find((x) => x.id === who(req).id);
+      if (!u) return json(401, { msg: 'invalid JWT' });
+      if (typeof body.password === 'string') {
+        if (body.password.length < 8) return json(422, { code: 'weak_password', msg: 'Password should be at least 8 characters.', weak_password: { reasons: ['length'] } });
+        if (body.password === u.password) return json(422, { code: 'same_password', msg: 'New password should be different from the old password.' });
+        u.password = body.password;
+      }
+      return json(200, { id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email, app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() });
+    }
     if (url.pathname === '/auth/v1/token' && req.method === 'POST') {
       const grant = url.searchParams.get('grant_type');
       if (grant === 'password') {
@@ -321,7 +345,7 @@ export async function startMock({ port = 0, cloudName = 'democloud', db = seed()
     const cors = {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Headers': '*, authorization, apikey, content-type, prefer, x-client-info, accept-profile, content-profile, content-range, x-unique-upload-id, x-requested-with',
-      'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE,OPTIONS,HEAD',
+      'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS,HEAD',
       'Access-Control-Expose-Headers': 'Content-Range',
     };
     const wh = res.writeHead.bind(res);

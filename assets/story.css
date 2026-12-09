@@ -209,6 +209,35 @@
 
 .story-nav{ margin:clamp(2.2rem, 4.5vw, 3.2rem) 0 0; }
 
+/* Back: a button at the foot of the page (assets/story.js decides where it
+   goes: the page the visitor came from, the ceremony, or home). */
+.story-back-row{ margin:clamp(2.4rem, 5vw, 3.4rem) 0 0; }
+.story-back-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:.7rem;
+  padding:.95rem 1.6rem;
+  border:1px solid rgba(168,135,58,.55);
+  border-radius:999px;
+  font-family:'Manrope',sans-serif;
+  font-size:.64rem;
+  font-weight:600;
+  letter-spacing:.22em;
+  text-transform:uppercase;
+  text-decoration:none;
+  color:var(--st-ink);
+  transition:background .35s ease, color .35s ease, border-color .35s ease;
+}
+.story-back-arrow{ display:inline-block; font-size:.9rem; transition:transform .45s cubic-bezier(.16,.84,.34,1); }
+.story-back-btn:hover,
+.story-back-btn:focus-visible{ background:var(--st-ink); border-color:var(--st-ink); color:#f6efe2; outline:none; }
+.story-back-btn:hover .story-back-arrow,
+.story-back-btn:focus-visible .story-back-arrow{ transform:translateX(-.3em); }
+@media (prefers-reduced-motion: reduce){
+  .story-back-btn,
+  .story-back-arrow{ transition:none; }
+}
+
 .story-link{
   position:relative;
   font-family:'Manrope',sans-serif;
@@ -253,6 +282,15 @@
   height:auto;
   display:block;
   background:#1d1914;
+}
+/* A portrait (phone) video at full column width was taller than the screen,
+   with its controls out of sight. Kept within the screen, centred on dark. */
+.story-frame-wide:has(> video){ background:#1d1914; }
+.story-frame-wide video{
+  width:auto;
+  max-width:100%;
+  max-height:88vh;
+  margin:0 auto;
 }
 .story-pair .story-frame video{
   height:100%;
@@ -383,4 +421,11 @@ html.lb-open{ overflow:hidden; }
 }
 @media (prefers-reduced-motion: reduce){
   .lb, .lb-img{ animation:none; transition:none; }
+}
+
+/* From tablet width up, the navbar's Porwal plaque hangs below the bar (see
+   "navbar: the crest" in hero-scene.css). The heading starts below it: the
+   plaque's height follows its width, which is the same clamp as there. */
+@media (min-width:768px){
+  .story-head{ padding-top:calc(clamp(124px, min(12.5vw, 24vh), 196px) * .41 + 72px); }
 }

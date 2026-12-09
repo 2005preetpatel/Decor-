@@ -4,7 +4,7 @@
    already has — so nothing about the design changes; only where the pictures
    come from.
 
-     reel     featured projects (or the newest, if none are featured)
+     reel     one slide per ceremony; one with published photos shows one of them
      bento    one card per category: the cover of its best published project
      stories  published projects marked "celebration"; each opens story.html
 
@@ -22,6 +22,61 @@
    real photographs on the first paint; a fresh copy is fetched every time and
    the page is updated if anything changed.
    ========================================================================= */
+
+/* Clicking a picture on the home page opens its page (story.html) with all
+   of that celebration's photos and videos: the slideshow's current picture,
+   or a gallery card. Real pictures carry their project's slug; the built-in
+   sample pictures carry the slug of the sample celebration they belong to
+   (assets/story-data.js). Wired here, before the database check below, so it
+   works with or without a database. One delegated listener, so re-rendering
+   never needs rewiring. */
+(function () {
+  'use strict';
+  if (!document.getElementById('edReel') && !document.querySelector('.ed-bento')) return;
+
+  function open(slug) { location.href = 'story.html?s=' + encodeURIComponent(slug); }
+  // A slideshow picture: its ceremony's page (gallery.html?c=haldi), or, for
+  // a picture that belongs to one celebration, that celebration's page.
+  function openSlide(s) {
+    if (s.dataset.ceremony) location.href = 'gallery.html?c=' + encodeURIComponent(s.dataset.ceremony);
+    else if (s.dataset.slug) open(s.dataset.slug);
+  }
+
+  // The slideshow's picture on show. During a change both pictures carry
+  // is-on for about a second; the one coming in is on top (z-index 2).
+  function current() {
+    const lit = document.querySelectorAll('#edReel .ed-slide.is-on');
+    let on = lit[0];
+    for (let i = 0; i < lit.length; i++) if (lit[i].style.zIndex === '2') on = lit[i];
+    return on;
+  }
+
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest) return;
+    const card = e.target.closest('.bento-card[data-slug]');
+    // A card with a film opens the vertical player instead (assets/reel-viewer.js).
+    if (card) { if (!card.hasAttribute('data-film')) open(card.dataset.slug); return; }
+    if (!e.target.closest('#edReel')) return;
+    const on = current();
+    if (on) openSlide(on);
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (!e.target.closest) return;
+    const card = e.target.closest('.bento-card[data-slug]');
+    if (card && card === e.target) {
+      if (card.hasAttribute('data-film')) return;      // the player takes this one
+      e.preventDefault(); open(card.dataset.slug); return;
+    }
+    // Enter on the focused slideshow opens the picture on show (the arrow
+    // keys already move it). Space is left to scroll the page.
+    if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('ed-reel')) {
+      const on = current();
+      if (on && (on.dataset.ceremony || on.dataset.slug)) { e.preventDefault(); openSlide(on); }
+    }
+  });
+})();
 
 (function () {
   'use strict';
@@ -75,11 +130,44 @@
   api.fetchList = function () { return get(LIST); };
 
   api.fetchProject = function (slug) {
-    return get('projects?select=id,slug,title,description,location,occasion,credits,is_story,category:categories(name),'
+    return get('projects?select=id,slug,title,description,location,occasion,credits,is_story,category:categories(name,slug),'
       + 'media:media!media_project_id_fkey(id,type,public_id,url,thumb_url,width,height,duration,alt,layout,sort_order)'
       + '&slug=eq.' + encodeURIComponent(slug)
       + '&status=eq.published&media.order=sort_order.asc&limit=1')
       .then(function (rows) { return rows[0] || null; });
+  };
+
+  /* Every published project with all of its media, for the ceremony pages
+     (gallery.html), which group them by category themselves. */
+  api.fetchGallery = function (ms) {
+    return get('projects?select=slug,title,featured,sort_order,created_at,'
+      + 'category:categories(id,slug,name,sort_order),' + COVER + ','
+      + 'media:media!media_project_id_fkey(id,type,public_id,url,thumb_url,width,height,duration,alt,sort_order)'
+      + '&status=eq.published&order=sort_order.asc,created_at.desc&media.order=sort_order.asc&limit=1000', ms);
+  };
+
+  /* The home page film chosen in the admin (Home film): a hidden project with
+     the reserved address "home-film", holding a computer film (layout wide)
+     and, optionally, a phone film (layout tall). Answers null when there is
+     none, and the page keeps its built-in film. */
+  api.FILM_SLUG = 'home-film';
+  api.fetchHomeFilm = function (ms) {
+    return get('projects?select=occasion,description,'
+      + 'media:media!media_project_id_fkey(type,public_id,url,format,width,height,duration,layout)'
+      + '&slug=eq.' + api.FILM_SLUG + '&status=eq.published&limit=1', ms)
+      .then(function (rows) {
+        const p = rows && rows[0];
+        const pick = function (layout) {
+          const m = (p && p.media || []).filter(function (x) { return x.type === 'video' && x.layout === layout; })[0];
+          return m ? {
+            src: M.filmUrl(m), poster: M.posterUrl(m, 1600), sound: M.audioUrl(m),
+            w: m.width || 0, h: m.height || 0, duration: m.duration || 0,
+          } : null;
+        };
+        const wide = pick('wide');
+        if (!wide) return null;
+        return { wide: wide, tall: pick('tall'), name: (p.occasion || '').trim(), caption: (p.description || '').trim() };
+      });
   };
 
   api.fetchStoryOrder = function () {
@@ -91,17 +179,32 @@
 
   function hasCover(p) { return p && p.cover && (p.cover.public_id || p.cover.url || p.cover.thumb_url); }
 
+  /* The ceremonies' slugs and names, lower-cased: from the slideshow's slides
+     in the page (always there, even before assets/gallery-data.js has
+     loaded) and from the ceremony list itself when it has. */
+  function ceremonyKeys() {
+    const keys = new Set();
+    const add = function (v) { if (v) keys.add(String(v).trim().toLowerCase()); };
+    (SAMPLE.reel || []).forEach(function (n) { add(n.dataset && n.dataset.ceremony); add(n.dataset && n.dataset.name); });
+    if (typeof CEREMONIES !== 'undefined' && Array.isArray(CEREMONIES)) {
+      CEREMONIES.forEach(function (c) { if (c) { add(c.slug); add(c.name); } });
+    }
+    return keys;
+  }
+
   function pick(projects) {
     const ok = projects.filter(hasCover);
 
-    const featured = ok.filter(function (p) { return p.featured; });
-    const reel = (featured.length ? featured : ok).slice(0, 8);
-
     // One card per category, in the category's own order: its featured
-    // project if it has one, otherwise its newest.
+    // project if it has one, otherwise its newest. A category that is one of
+    // the ceremonies (Haldi, Mehndi, …) gets no card: ceremonies have the
+    // slideshow and their own pages; this row is for the crafts.
+    const ceremony = ceremonyKeys();
     const byCat = new Map();
     ok.forEach(function (p) {
       if (!p.category) return;
+      if (ceremony.has(String(p.category.slug || '').toLowerCase())
+        || ceremony.has(String(p.category.name || '').trim().toLowerCase())) return;
       const cur = byCat.get(p.category.id);
       if (!cur || (p.featured && !cur.featured)) byCat.set(p.category.id, p);
     });
@@ -110,44 +213,114 @@
     });
 
     const stories = ok.filter(function (p) { return p.is_story; }).slice(0, 6);
-    return { reel: reel, bento: bento, stories: stories };
+    return { bento: bento, stories: stories };
   }
 
   /* ------------------------------------------------------------ templates -- */
 
   function sizes(w) { return w.join(','); }
 
-  /* The reel shows photographs only. A project whose cover is a video appears
-     here as a still frame from it; the video itself plays on the project page
-     that opens on click. */
-  function reelSlide(p, i) {
-    const m = p.cover, alt = esc(m.alt || p.title);
-    const first = i === 0;
+  /* A ceremony's slide in the slideshow, showing a real photo: the cover of
+     the project filed under that ceremony's category. Photographs only: a
+     video cover appears as a still frame from it. Clicking it opens the
+     ceremony's page (data-ceremony), like the sample slide it replaces. */
+  function reelSlide(p, ceremony, name) {
+    const m = p.cover, alt = esc(m.alt || (name + ' décor: ' + p.title));
     const still = m.type === 'video';
     const src = still ? M.posterUrl(m, 1500) : M.imageUrl(m, 1500);
-    return '<img class="ed-slide' + (first ? ' is-on' : '') + '" data-slug="' + esc(p.slug) + '" src="' + esc(src) + '"'
+    return '<img class="ed-slide" data-real data-ceremony="' + esc(ceremony) + '" data-name="' + esc(name) + '"'
+      + ' src="' + esc(src) + '"'
       + (!still && M.usable(m) ? ' srcset="' + esc(M.srcset(m, [640, 960, 1500])) + '"'
         + ' sizes="(min-width: 960px) 948px, 100vw"' : '')
-      + (first ? ' fetchpriority="high"' : ' loading="lazy"') + ' decoding="async" alt="' + alt + '">';
+      + ' loading="lazy" decoding="async" alt="' + alt + '">';
   }
 
-  function bentoCard(p, i) {
+  /* ceremony slug -> the project whose cover stands for it: one filed under
+     the category with that slug (or that name), its featured project if it
+     has one, otherwise its newest (the list comes newest first). */
+  function ceremonyCovers(projects) {
+    const out = new Map();
+    projects.filter(hasCover).forEach(function (p) {
+      if (!p.category) return;
+      [p.category.slug, p.category.name].forEach(function (k) {
+        const key = String(k || '').trim().toLowerCase();
+        if (!key) return;
+        const cur = out.get(key);
+        if (!cur || (p.featured && !cur.featured)) out.set(key, p);
+      });
+    });
+    return out;
+  }
+
+  /* What goes inside a card's frame: the cover photo, or the cover video
+     (which index.html starts only while it is on screen). */
+  function bentoMedia(p) {
     const m = p.cover, alt = esc(m.alt || p.title);
-    const w = m.width || 760, h = m.height || 560;
-    const idx = String(i + 1).padStart(2, '0');
-    const inner = m.type === 'video'
+    const w = m.width || 900, h = m.height || 900;
+    return m.type === 'video'
       ? '<video muted loop playsinline preload="none" width="' + w + '" height="' + h + '"'
         + ' poster="' + esc(M.posterUrl(m, 900)) + '" data-src="' + esc(M.videoUrl(m, 900)) + '"'
         + ' aria-label="' + alt + '"></video>'
       : '<img src="' + esc(M.imageUrl(m, 900)) + '"'
-        + (M.usable(m) ? ' srcset="' + esc(M.srcset(m, [400, 640, 900])) + '"'
-          + ' sizes="(max-width:640px) 82vw, 27vw"' : '')
+        + (M.usable(m) ? ' srcset="' + esc(M.srcset(m, [400, 640, 900, 1300])) + '"'
+          + ' sizes="(max-width:640px) 90vw, 38vw"' : '')
         + ' width="' + w + '" height="' + h + '" loading="lazy" decoding="async" alt="' + alt + '">';
-    return '<figure class="bento-card" data-slug="' + esc(p.slug) + '" tabindex="0" role="link"'
-      + ' aria-label="' + esc(p.title) + ', see all photos and videos"><div class="bento-media">' + inner + '</div>'
-      + '<figcaption class="bento-cap"><span class="bento-index">' + idx + '</span>'
+  }
+
+  /* The frame shapes, in the order a card with no sample of its own takes
+     them (see shapeUp below). */
+  const SHAPES = ['is-arch', 'is-wide', 'is-pill', 'is-round'];
+
+  /* A category's card. When the page already has a sample card with the same
+     heading, that card is the template: it keeps its frame shape, colour chips
+     and wording, and only the picture and the page it opens change. A category
+     the samples never had gets a plain card: its name, and the project's title
+     and place as the line under it. */
+  function bentoCard(p, tpl) {
+    if (tpl) {
+      const card = tpl.cloneNode(true);
+      card.setAttribute('data-slug', p.slug);                 // setAttribute: no escaping needed
+      card.setAttribute('aria-label', p.title + ', see all photos and videos');
+      const box = card.querySelector('.bento-media');
+      if (box) box.innerHTML = bentoMedia(p);
+      ['data-film', 'data-film-start', 'data-film-poster', 'aria-haspopup'].forEach(function (a) { card.removeAttribute(a); });
+      card.setAttribute('role', 'link');
+      const go = card.querySelector('.bento-go');
+      if (go) go.innerHTML = 'View &#8594;';
+      return card;
+    }
+    const line = [p.title, p.location].filter(Boolean).map(esc).join(' &middot; ');
+    return nodes('<figure class="bento-card" data-slug="' + esc(p.slug) + '" tabindex="0" role="link"'
+      + ' aria-label="' + esc(p.title) + ', see all photos and videos">'
+      + '<div class="bento-frame"><div class="bento-media">' + bentoMedia(p) + '</div></div>'
+      + '<figcaption class="bento-cap"><span class="bento-meta"><span class="bento-index">01</span>'
+      + '<span class="bento-go" aria-hidden="true">View &#8594;</span></span>'
       + '<span class="bento-name">' + esc(p.category.name) + '</span>'
-      + '<span class="bento-go" aria-hidden="true">&#8594;</span></figcaption></figure>';
+      + (line ? '<span class="bento-line">' + line + '</span>' : '')
+      + '</figcaption></figure>')[0];
+  }
+
+  function shapeUp(card, i) {
+    if (!SHAPES.some(function (s) { return card.classList.contains(s); })) card.classList.add(SHAPES[i % SHAPES.length]);
+  }
+
+  /* The panels between the cards (palettes, numbers, the sketch, the doorway)
+     are design, not content, so they stay whatever the database holds. Each
+     says which card it follows (data-after: a number, or "end") and how many
+     cards there must be for it to appear (data-min), so a short row is not
+     padded out with panels. */
+  function withPanels(cards) {
+    const out = [];
+    function after(k) {
+      SAMPLE.panels.forEach(function (n) {
+        const at = n.getAttribute('data-after');
+        if (cards.length < (Number(n.getAttribute('data-min')) || 0)) return;
+        const here = at === 'end' ? k === cards.length : Number(at) === k && k < cards.length;
+        if (here) out.push(n.cloneNode(true));
+      });
+    }
+    cards.forEach(function (c, i) { out.push(c); after(i + 1); });
+    return out;
   }
 
   function storyCard(p) {
@@ -172,7 +345,7 @@
   /* The sample content that ships in the HTML, captured once, before anything
      has been replaced. With showDemoContent on, it fills whatever room the
      real content leaves, so the page keeps its full look from the first photo. */
-  const SAMPLE = { reel: [], bento: [], stories: [] };
+  const SAMPLE = { reel: [], bento: [], panels: [], stories: [] };
   const mix = cfg.showDemoContent !== false;
 
   function snapshot() {
@@ -181,6 +354,9 @@
         const el = section(pair[0]);
         if (el) SAMPLE[pair[1]] = Array.prototype.map.call(el.children, function (c) { return c.cloneNode(true); });
       });
+    // The gallery row holds cards and, between them, panels; keep them apart.
+    SAMPLE.panels = SAMPLE.bento.filter(function (n) { return n.classList.contains('bento-aside'); });
+    SAMPLE.bento = SAMPLE.bento.filter(function (n) { return n.classList.contains('bento-card'); });
   }
 
   function nodes(html) {
@@ -206,37 +382,64 @@
   function render(projects) {
     const s = pick(projects);
 
-    // Slideshow: real photos first, samples fill up to six slides.
-    const reelReal = [];
-    s.reel.forEach(function (p, i) { nodes(reelSlide(p, i)).forEach(function (n) { reelReal.push(n); }); });
-    const reelAll = reelReal.concat(mix ? copies(SAMPLE.reel).slice(0, Math.max(0, 6 - reelReal.length)) : []);
-    reelAll.forEach(function (n, i) { n.classList.toggle('is-on', i === 0); });
+    // Slideshow: one slide per ceremony, in the menu's order. A ceremony with
+    // published photos (filed under its category) shows one of them; the
+    // others keep their sample picture (or, with samples off, are left out).
+    const covers = ceremonyCovers(projects);
+    const reelAll = [];
+    SAMPLE.reel.forEach(function (n) {
+      const slug = n.dataset.ceremony, name = n.dataset.name || slug;
+      const p = slug && (covers.get(slug) || covers.get(String(name).trim().toLowerCase()));
+      if (p) nodes(reelSlide(p, slug, name)).forEach(function (x) { reelAll.push(x); });
+      else if (mix) reelAll.push(n.cloneNode(true));
+    });
+    reelAll.forEach(function (n, i) {
+      n.classList.toggle('is-on', i === 0);
+      if (i === 0) { n.removeAttribute('loading'); n.setAttribute('fetchpriority', 'high'); }
+    });
     put('#edReel', reelAll, '.ed-reel');
 
-    // Gallery row: a real card replaces the sample card with the same heading;
-    // headings with no real project yet keep their sample card.
+    // Gallery row: a real card replaces the sample card with the same heading
+    // (and takes its frame and wording); headings with no real project yet
+    // keep their sample card.
+    const heading = function (s) { return s.trim().toLowerCase(); };
+    const tplByName = new Map();
+    SAMPLE.bento.forEach(function (n) { tplByName.set(heading(n.querySelector('.bento-name').textContent), n); });
     const realByName = new Map();
-    s.bento.forEach(function (p) { realByName.set(p.category.name.trim().toLowerCase(), nodes(bentoCard(p, 0))[0]); });
+    s.bento.forEach(function (p) {
+      const key = heading(p.category.name);
+      realByName.set(key, bentoCard(p, tplByName.get(key)));
+    });
     let bentoAll = [];
     if (mix) {
       SAMPLE.bento.forEach(function (n) {
-        const key = n.querySelector('.bento-name').textContent.trim().toLowerCase();
+        const key = heading(n.querySelector('.bento-name').textContent);
         const real = realByName.get(key);
         if (real) { bentoAll.push(real); realByName.delete(key); }
         else bentoAll.push(n.cloneNode(true));
       });
       realByName.forEach(function (n) { bentoAll.push(n); });      // categories the samples never had
     } else {
-      bentoAll = s.bento.map(function (p) { return nodes(bentoCard(p, 0))[0]; });
+      bentoAll = Array.from(realByName.values());
     }
-    bentoAll.forEach(function (n, i) { n.querySelector('.bento-index').textContent = String(i + 1).padStart(2, '0'); });
-    put('.ed-bento .bento-grid', bentoAll, '.ed-bento');
+    bentoAll.forEach(function (n, i) {
+      n.querySelector('.bento-index').textContent = String(i + 1).padStart(2, '0');
+      shapeUp(n, i);
+    });
+    put('.ed-bento .bento-grid', bentoAll.length ? withPanels(bentoAll) : [], '.ed-bento');
 
     // Real Celebrations: real stories first, samples fill up to three.
     const storyReal = [];
     s.stories.forEach(function (p) { nodes(storyCard(p)).forEach(function (n) { storyReal.push(n); }); });
+    // A sample whose page is now a real story would be a second card for the
+    // same celebration; leave it out.
+    const realLinks = new Set(s.stories.map(function (p) { return 'story.html?s=' + encodeURIComponent(p.slug); }));
+    const spare = copies(SAMPLE.stories).filter(function (n) {
+      const a = n.querySelector('a[href]');
+      return !(a && realLinks.has(a.getAttribute('href')));
+    });
     put('.ed-stories .ed-three',
-      storyReal.concat(mix ? copies(SAMPLE.stories).slice(0, Math.max(0, 3 - storyReal.length)) : []),
+      storyReal.concat(mix ? spare.slice(0, Math.max(0, 3 - storyReal.length)) : []),
       '.ed-stories');
 
     api.rendered = true;
@@ -247,23 +450,6 @@
 
   const onHome = !!(section('#edReel') || section('.ed-bento'));
   if (!onHome) return;                 // e.g. story.html: only the API above is wanted
-
-  /* A click on a real project (the reel's current picture, or a gallery card)
-     opens its page with every photo and video. Sample cards carry no slug and
-     stay inert. One delegated listener, so re-rendering never needs rewiring. */
-  function open(slug) { location.href = 'story.html?s=' + encodeURIComponent(slug); }
-  document.addEventListener('click', function (e) {
-    const card = e.target.closest && e.target.closest('.bento-card[data-slug]');
-    if (card) { open(card.dataset.slug); return; }
-    const stage = e.target.closest && e.target.closest('#edReel');
-    const on = stage && stage.querySelector('.ed-slide.is-on[data-slug]');
-    if (on) open(on.dataset.slug);
-  });
-  document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Enter' && e.key !== ' ') return;
-    const card = e.target.closest && e.target.closest('.bento-card[data-slug]');
-    if (card && card === e.target) { e.preventDefault(); open(card.dataset.slug); }
-  });
 
   // Hold the sample pictures back until the real ones are ready, so they are
   // never seen being replaced. The timeout is the safety net.

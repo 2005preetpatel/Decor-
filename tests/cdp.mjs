@@ -15,6 +15,9 @@ export async function launch({ width = 1440, height = 900, port = 9400 + Math.fl
     '--headless=new', `--remote-debugging-port=${port}`,
     `--user-data-dir=${mkdtempSync(join(tmpdir(), 'cdp-'))}`, '--no-first-run', 'about:blank',
   ], { stdio: 'ignore' });
+  // A test that throws exits without reaching page.close(); without this the
+  // headless Chrome is left running in the background after every failure.
+  process.on('exit', () => { try { proc.kill(); } catch (e) { /* already gone */ } });
 
   let targets;
   for (let i = 0; i < 60; i++) {

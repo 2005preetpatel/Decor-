@@ -162,10 +162,30 @@ async function rest(method, pathAndQuery, body, extra = {}) {
 }
 
 /* ----------------------------------------------------------- Cloudinary ---- */
-function publicIdFor(projectSlug, file, taken) {
+const sameFormat = (a, b) => {
+  const n = (x) => { x = String(x || '').toLowerCase(); return { jpeg: 'jpg', tif: 'tiff' }[x] || x; };
+  return n(a) === n(b);
+};
+
+/* Files that share a name but not a type (IMG_1234.HEIC + IMG_1234.MOV, as
+   phones export them) get <name>, <name>_2, <name>_3 … A file must get the
+   SAME id on every run: numbering by sorted position alone meant that adding
+   IMG_1234.AVI later shifted the others along, so a re-run skipped the new
+   file as "already uploaded" and uploaded an old one a second time. So an id
+   already recorded for this name and file type is reused first; a new file
+   takes the first id that is free. `recorded` maps public_id -> format. */
+function publicIdFor(projectSlug, file, taken, recorded = new Map()) {
   const base = file.name.replace(/\.[^.]+$/, '').normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 80) || 'file';
-  let id = 'opula/' + projectSlug + '/' + base, n = 2;
-  while (taken.has(id)) id = 'opula/' + projectSlug + '/' + base + '_' + n++;   // two files, same name
+  const idAt = (n) => 'opula/' + projectSlug + '/' + base + (n === 1 ? '' : '_' + n);
+  let id = null;
+  for (let n = 1; n <= 100 && !id; n++) {
+    const c = idAt(n);
+    if (!taken.has(c) && recorded.has(c) && sameFormat(recorded.get(c), file.ext)) id = c;
+  }
+  for (let n = 1; !id; n++) {
+    const c = idAt(n);
+    if (!taken.has(c) && !recorded.has(c)) id = c;
+  }
   taken.add(id);
   return id;
 }
@@ -263,7 +283,7 @@ for (const p of projects) {
   // a project with thousands of files must not look empty on the second run.
   const existing = [];
   for (let offset = 0; ; offset += 1000) {
-    const page = await rest('GET', 'media?select=public_id,sort_order&project_id=eq.' + proj.id + '&order=sort_order.asc&limit=1000&offset=' + offset);
+    const page = await rest('GET', 'media?select=public_id,sort_order,format&project_id=eq.' + proj.id + '&order=sort_order.asc&limit=1000&offset=' + offset);
     existing.push(...page);
     if (page.length < 1000) break;
   }
@@ -271,7 +291,8 @@ for (const p of projects) {
   let order = existing.reduce((m, r) => Math.max(m, r.sort_order), -1) + 1;
 
   const taken = new Set();
-  const jobs = p.files.map((f) => ({ f, id: publicIdFor(p.slug, f, taken) }));
+  const recorded = new Map(existing.map((m) => [m.public_id, m.format]));
+  const jobs = p.files.map((f) => ({ f, id: publicIdFor(p.slug, f, taken, recorded) }));
   const rows = [];
   await pool(jobs, opts.concurrency, async (job) => {
     const label = '[' + (++done) + '/' + totalFiles + '] ' + path.relative(root, job.f.path);

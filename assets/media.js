@@ -42,6 +42,22 @@
     return base('video') + 'f_auto:video,q_auto:good,c_limit,w_' + (w || 1280) + '/' + pid(m);
   }
 
+  /* The home page film (admin: Home film) plays the file as uploaded, at full
+     quality. Only a format browsers cannot all play (an iPhone .mov) is
+     turned into an MP4, at Cloudinary's best quality. */
+  function filmUrl(m) {
+    if (!usable(m)) return m && m.url || '';
+    const fmt = String(m.format || (/\.([a-z0-9]+)$/i.exec(m.url || '') || [])[1] || '').toLowerCase();
+    if (m.url && (fmt === 'mp4' || fmt === 'm4v' || fmt === 'webm')) return m.url;
+    return base('video') + 'vc_h264,q_auto:best/' + pid(m) + '.mp4';
+  }
+
+  // The film's own sound, alone (Cloudinary takes it out of the video).
+  function audioUrl(m) {
+    if (!usable(m)) return '';
+    return base('video') + pid(m) + '.m4a';
+  }
+
   function srcset(m, widths) {
     if (!usable(m)) return '';
     return widths.map(function (w) { return imageUrl(m, w) + ' ' + w + 'w'; }).join(', ');
@@ -51,6 +67,8 @@
     imageUrl: imageUrl,
     posterUrl: posterUrl,
     videoUrl: videoUrl,
+    filmUrl: filmUrl,
+    audioUrl: audioUrl,
     srcset: srcset,
     usable: usable,
   };

@@ -80,6 +80,16 @@ a{ color:inherit; }
 .login{ max-width:380px; margin:8vh auto 0; }
 .login h1{ margin-bottom:6px; }
 .login p{ margin:0 0 18px; }
+.login-acts{ display:flex; flex-wrap:wrap; align-items:center; gap:12px 18px; }
+.login .login-note{ margin:22px 0 0; font-size:13px; line-height:1.5; }
+/* A button that reads as a link ("Forgot your password?"). */
+.linkish{
+  padding:4px 0; border:0; background:none; cursor:pointer;
+  color:var(--gold-dark); font:inherit; font-size:14px;
+  text-decoration:underline; text-underline-offset:3px;
+}
+.linkish:hover{ color:var(--ink); }
+.linkish:focus-visible{ outline:2px solid var(--gold); outline-offset:3px; border-radius:3px; }
 .notice{ padding:12px 14px; border-radius:10px; background:#fff7e6; border:1px solid #f0dcae; font-size:14px; margin-bottom:16px; }
 .notice.bad{ background:#fdeeed; border-color:#efc3bf; }
 .notice code{ background:rgba(0,0,0,.06); padding:1px 5px; border-radius:4px; }
@@ -178,3 +188,42 @@ a{ color:inherit; }
 .spin{ display:inline-block; width:14px; height:14px; border:2px solid rgba(255,255,255,.4); border-top-color:#fff; border-radius:50%; animation:sp .7s linear infinite; }
 @keyframes sp{ to{ transform:rotate(360deg); } }
 @media (prefers-reduced-motion: reduce){ .spin{ animation:none; } .bar-fill{ transition:none; } }
+
+/* ---- home film (the Home film tab) ---- */
+.film-now{ display:inline-block; margin:6px 0 18px; padding:6px 12px; border-radius:99px; font-size:13px;
+  background:#f3ede1; color:var(--soft); }
+.film-now.is-yours{ background:#e8f3ec; color:var(--ok); }
+.film-slots{ display:grid; grid-template-columns:minmax(0, 1.6fr) minmax(0, 1fr); gap:18px; align-items:start; }
+@media (max-width:760px){ .film-slots{ grid-template-columns:1fr; } }
+.film-slot{ border:1px solid var(--line); border-radius:var(--radius); padding:16px; background:#fdfbf7; }
+.film-slot h3{ margin:0 0 12px; font-size:15px; }
+.film-preview,
+.film-empty{ display:block; width:100%; aspect-ratio:16 / 9; border-radius:8px; background:#1d1712; object-fit:contain; }
+.film-slot.is-tall .film-preview,
+.film-slot.is-tall .film-empty{ aspect-ratio:9 / 16; max-height:340px; width:auto; margin:0 auto; }
+.film-empty{ display:flex; align-items:center; justify-content:center; padding:12px; text-align:center;
+  background:repeating-linear-gradient(45deg, #f4efe5, #f4efe5 10px, #efe8db 10px, #efe8db 20px);
+  color:var(--soft); font-size:13px; }
+.film-meta{ margin:8px 0 0; font-size:12px; color:var(--soft); }
+.film-slot .hint{ display:block; margin:8px 0 12px; font-size:12px; color:var(--soft); }
+.film-actions{ display:flex; gap:8px; flex-wrap:wrap; }
+.film-progress{ display:grid; grid-template-columns:1fr; gap:6px; margin-top:12px; font-size:13px; color:var(--soft); }
+.film-words-form{ margin-top:22px; padding-top:18px; border-top:1px solid var(--line); }
+.film-words-form h3{ margin:0 0 12px; font-size:15px; }
+.film-reset{ margin-top:22px; padding-top:18px; border-top:1px solid var(--line); }
+
+/* ---- real celebrations (the Real Celebrations tab) ---- */
+/* The home page row as it will look: the cover in a 4:5 frame, the caption
+   under it in the site's spaced capitals. */
+.story-slots{ list-style:none; margin:18px 0 6px; padding:0; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px; max-width:600px; }
+@media (max-width:620px){ .story-slots{ grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+.story-pic{ position:relative; aspect-ratio:4 / 5; border-radius:6px; background:#e8e0d4 center/cover no-repeat; }
+/* A sample's picture is the one the home page shows, marked "Sample". */
+.story-tag{ position:absolute; left:8px; top:8px; padding:3px 9px; border-radius:99px; background:rgba(29,25,20,.72);
+  color:#fff; font-size:11px; letter-spacing:.12em; text-transform:uppercase; }
+.story-cap{ margin:9px 0 0; font-size:11px; line-height:1.5; letter-spacing:.18em; text-transform:uppercase; color:var(--soft); }
+.story-note{ margin:3px 0 0; font-size:12px; color:var(--soft); }
+.story-add{ margin-top:16px; }
+.story-how{ margin:22px 0 8px; padding-top:18px; border-top:1px solid var(--line); font-size:1.1rem; }
+.story-steps{ margin:0; padding-left:20px; display:grid; gap:6px; font-size:14px; }
+.list-head{ margin:28px 0 12px; }

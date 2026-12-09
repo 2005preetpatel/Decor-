@@ -3,22 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Opula Decor — A Tale of Celebration</title>
-<meta name="description" content="Opula Decor stages weddings, birthdays and events — florals, drapery, lighting and tablescapes built around one room and one day.">
+<title>Porwal Tent &amp; Decor — A Tale of Celebration</title>
+<meta name="description" content="Porwal Tent &amp; Decor stages weddings, birthdays and events — florals, drapery, lighting and tablescapes built around one room and one day.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<!-- The hero room: palette, layer stack and the 3D door rig. -->
 <script>
   /* Runs before first paint, on purpose.
 
      A hash arriving from another page (story.html links back as
-     index.html#work) is resolved by the browser during load — before
-     hero-scene.js has built the hero's pin, when the document is still about
-     2500px shorter than it will be. The hash then resolves near the top and
-     the reader lands on the hero instead of the section they asked for.
+     index.html#work) is resolved by the browser during load — before the
+     pinned sections (the film, the gallery row) have added their height, so
+     it resolves too high and the reader lands short of the section they
+     asked for.
 
-     So take the hash away from the browser, hold it, and let hero-scene.js
+     So take the hash away from the browser, hold it, and let assets/page.js
      act on it once the real page height exists. */
   /* A reload always starts the page over.
 
@@ -76,7 +75,7 @@
 </script>
 <link rel="stylesheet" href="assets/hero-scene.css">
 <link rel="stylesheet" href="assets/tailwind.css">
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/png" href="assets/brand/porwal-icon.png">
 <!-- Public settings (Supabase address, Cloudinary name). While they are empty
      the page is exactly the sample site. When they are set, the gallery
      sections are held back until the real pictures arrive, so the samples are
@@ -139,8 +138,9 @@
 </head>
 <body class="min-h-screen antialiased">
 <!-- ===================== NAVBAR =====================
-     Absent for the whole cinematic; hero-scene.js flips .is-in once the white
-     has covered the viewport, and the 1.1s ease lives in .nav-cinematic.
+     Shown from the first paint (.is-in in the markup). It used to stay away
+     until the palace-hall opening had finished; that opening has been
+     replaced by the film.
 
      The capsule is ivory champagne glass. It used to carry a `.on-dark` coat
      in slate-navy, which existed for sections that have since been deleted —
@@ -151,12 +151,11 @@
      Everything in here is champagne on ivory: a ringed sparkle monogram, a
      hairline that opens from the centre of each link, a gradient rule, and a
      CTA that is an outline until you touch it. -->
-<header class="nav-cinematic" style="z-index:60;">
+<header class="nav-cinematic is-in" style="z-index:60;">
     <div class="nav-pill">
 
-        <a href="#hero" class="nav-brand" aria-label="Opula Decor, home">
-            <span class="nav-monogram"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.4" fill="none" stroke="currentColor" stroke-width="1" opacity=".55"/><path d="M16 8.6 17.25 14.75 23.4 16 17.25 17.25 16 23.4 14.75 17.25 8.6 16 14.75 14.75Z" fill="currentColor" opacity=".9"/></svg></span>
-            <span class="nav-mark">Opula<em> Decor</em></span>
+        <a href="#top" class="nav-brand" aria-label="Porwal Tent &amp; Decor, home">
+            <img class="nav-logo" src="assets/brand/porwal-logo.png" width="640" height="262" alt="" decoding="async">
         </a>
 
         <nav class="nav-links" aria-label="Primary">
@@ -183,99 +182,6 @@
     </div>
 </header>
 
-<!-- ===================== HERO — "The Hall" =====================
-     The room is a photograph — assets/hero-plate.jpg, cut by tools/make-plate.py
-     so the door opening is empty and what lies beyond it shows through. The two
-     leaves are real HTML on real hinges (rotateY), welded to the plate's
-     architrave by the cover-fit maths in assets/hero-scene.js. Nothing here is
-     drawn; an earlier version built the room in SVG and this comment used to
-     describe that. See the header comment in that file for the geometry and
-     the full scroll timeline. -->
-<section id="hero" class="cinema-hero"
-         data-door-rect="0.415,0.353,0.152,0.332">
-
-    <!-- Everything the dolly moves lives under one camera: the room and the
-         doorway push in together, so the entrance never drifts off centre. -->
-    <div class="hall-camera">
-        <!-- hero-scene.js inserts the room SVG here, then fills the doorway. -->
-        <div class="doorway"></div>
-        <div class="light-sheet"></div>
-    </div>
-
-    <!-- Grade and reveal passes sit outside the camera so the dolly cannot
-         scale the vignette or the whiteout with the room. -->
-    <div class="floor-bloom"></div>
-
-    <!-- Atmosphere. Screen-blended light, so these brighten the room rather
-         than tinting a sheet over it, and every one of them breathes on a
-         slow CSS loop that the scroll timeline never touches. -->
-    <div class="hall-bloom"></div>
-    <div class="hall-sun"></div>
-    <div class="hall-candles"></div>
-    <div class="hall-dust hall-dust-far"></div>
-    <div class="hall-dust hall-dust-near"></div>
-
-    <div class="hall-grade"></div>
-
-    <!-- Scrim under the type only. The plate is bright ivory on the left
-         where the copy sits, and ivory type on ivory marble is unreadable;
-         this is a soft fall-off from the left edge, not a box behind the
-         text. It doubles as the left half of the vignette. -->
-    <div class="hero-scrim"></div>
-
-    <!-- The title card. Outside .hall-camera on purpose — the dolly must not
-         drag the type toward the doorway with the room. It fades out early,
-         as the walk begins, so nothing is floating over the entrance by the
-         time it fills the frame. -->
-    <div class="hero-ui">
-        <a class="hero-mark" href="#work" aria-label="Opula Decor, home">
-            <svg viewBox="0 0 48 48" aria-hidden="true">
-                <circle cx="24" cy="24" r="22" fill="none" stroke="currentColor" stroke-width="1.1"/>
-                <path d="M24 12c6 5 8.5 10 8.5 14.5A8.5 8.5 0 0 1 24 35a8.5 8.5 0 0 1-8.5-8.5C15.5 22 18 17 24 12Z"
-                      fill="none" stroke="currentColor" stroke-width="1.1"/>
-                <path d="M24 15v21" fill="none" stroke="currentColor" stroke-width="1.1"/>
-                <path d="M24 24.5 19 20M24 29l5-4.5" fill="none" stroke="currentColor" stroke-width="1.1"/>
-            </svg>
-            <span class="hero-mark-text">
-                <strong>Opula Decor</strong>
-                <em>Events &nbsp;|&nbsp; Interiors &nbsp;|&nbsp; Experiences</em>
-            </span>
-        </a>
-
-        <div class="hero-copy">
-            <p class="hero-label">Spaces that tell your story</p>
-            <h1 class="hero-title">Beautiful Spaces.<br><em>Timeless Moments.</em></h1>
-            <p class="hero-lede">Luxury wedding, event &amp; interior d&eacute;cor
-                crafted with elegance.</p>
-            <a class="hero-cta" href="#work">Explore Our Work <span aria-hidden="true">&#8594;</span></a>
-        </div>
-
-        <p class="hero-sign">Elegant spaces<br>Happier people</p>
-    </div>
-
-    <div class="hall-caption">
-        <span class="hall-caption-dot"></span>
-        Scroll to explore
-        <i></i>
-    </div>
-
-    <!-- Ambience. Muted, and not even fetched, until someone interacts. -->
-    <audio id="heroAmbience" data-src="assets/ambience.mp3" loop preload="none" muted></audio>
-    <button class="hero-sound" id="heroSound" type="button"
-            aria-pressed="false" aria-label="Play ambient sound" hidden>
-        <span class="hero-sound-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-        <span class="hero-sound-label">Sound</span>
-    </button>
-</section>
-
-<!-- ===================== REVEAL VEIL =====================
-     The white the hero fades into, and the white the homepage emerges from.
-     Fixed rather than inside the hero so it survives the pin releasing, which
-     is exactly the moment the sections below would otherwise flash into view.
-     Driven by two non-overlapping scroll ranges in hero-scene.js: the hero's
-     own timeline fades it in, a second trigger holds it and fades it out. -->
-<div class="reveal-veil" aria-hidden="true"></div>
-
 <!-- ===================== THE EDITORIAL =====================
      Laid out to the reference recording: warm ivory ground, charcoal serif
      in wide-letterspaced caps, everything centred, a dense photo mosaic, and
@@ -283,7 +189,97 @@
 
      Scoped under .editorial so none of it can reach the navy sections — the
      two palettes are opposites and a stray rule would wreck both. -->
-<div class="editorial" id="work">
+<div class="editorial">
+
+    <!-- The page's heading. The palace hall used to carry it; the film that
+         opens the page now is all picture, so it is here for screen readers
+         and search engines. -->
+    <h1 class="visually-hidden">Porwal Tent &amp; Decor &mdash; luxury wedding, event &amp; interior d&eacute;cor</h1>
+
+    <!-- ===================== THE FILM =====================
+         The page opens on a real sangeet, playing inside a gilded arch
+         dressed like a wedding entrance: marigold strings hanging either side,
+         a carved jaali glowing behind it, a few petals drifting down. On load
+         the frame draws itself in gold, the film is unveiled from the bottom
+         up and the words rise in. Scrolling opens the arch out until the film
+         fills the screen while the room dims; then the page carries on.
+         assets/film.js drives it.
+
+         Two files from the Sangeet reel (assets/video/):
+           sangeet-wide.mp4  computers: the ORIGINAL video stream, untouched
+                             (same quality as the reel), made to stand upright by
+                             a rotation flag rather than re-encoded
+                             (tools/reel-rotate.swift)
+           sangeet-tall.mp4  phones: the middle of the picture cut to 9:16
+                             (tools/reel-export.swift, high quality)
+         They play muted (browsers allow nothing else unasked) and only while
+         on screen; Sound turns the original soundtrack on. With reduced motion,
+         or data saver on, nothing plays until "Play the film". -->
+    <section class="ed-film is-stamped" id="top" aria-label="Film: a sangeet">
+        <div class="film-stage">
+            <!-- The dressing: drawn by assets/film.js, decoration only.
+                 The room first: sheer silk drapes at both sides and a few
+                 out-of-focus lights drifting behind everything. -->
+            <div class="film-drapes" aria-hidden="true"><span class="drape drape-l"></span><span class="drape drape-r"></span></div>
+            <div class="film-bokeh" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="film-backdrop" aria-hidden="true"></div>
+            <div class="film-ladis" aria-hidden="true"></div>
+            <canvas class="film-petals" aria-hidden="true"></canvas>
+            <div class="film-dim" aria-hidden="true"></div>
+
+            <div class="film-window">
+                <video class="film-video" muted loop playsinline preload="none"
+                       data-wide="assets/video/sangeet-wide.mp4" data-wide-poster="assets/video/sangeet-wide.jpg"
+                       data-tall="assets/video/sangeet-tall.mp4" data-tall-poster="assets/video/sangeet-tall.jpg"
+                       data-wide-sound="assets/video/sangeet-sound.m4a" data-tall-lead="0.24" data-zoom="1.14"
+                       aria-label="A sangeet at night: a pergola hung with white flowers, a floral arch beneath crystal chandeliers, glowing light sculptures and a lit truss stage"></video>
+                <script>
+                    // Before first paint: the still for this screen's shape, and
+                    // .is-tall when it is the vertical film (portrait screens).
+                    (function (v) {
+                        if (!v) return;
+                        var tall = innerWidth / innerHeight < 0.8;
+                        v.poster = v.getAttribute(tall ? 'data-tall-poster' : 'data-wide-poster');
+                        v.closest('.ed-film').classList.toggle('is-tall', tall);
+                    })(document.querySelector('.film-video'));
+                </script>
+                <div class="film-shade" aria-hidden="true"></div>
+                <!-- A sheet of paper that lifts off the film on load. -->
+                <div class="film-unveil" aria-hidden="true"></div>
+            </div>
+            <!-- The arch's inner gilt line; also what the script measures the arch by. -->
+            <div class="film-gilt" aria-hidden="true"></div>
+            <!-- The carved frame around it: scalloped edge, pearls, a kalash finial. -->
+            <svg class="film-ornament" aria-hidden="true" focusable="false"></svg>
+
+            <h2 class="film-words">
+                <span class="film-word film-word-l"><span class="film-in">Step into</span></span>
+                <span class="film-word film-word-r"><span class="film-in"><em>the evening</em></span></span>
+            </h2>
+            <p class="film-eyebrow"><span class="film-in">The Film &middot; A Sangeet</span></p>
+            <p class="film-sub" aria-hidden="true"><span class="film-in">Forty-eight seconds of one evening</span></p>
+            <p class="film-note" aria-hidden="true"><span class="film-in">Scroll to step inside <i></i></span></p>
+
+            <p class="film-caption">
+                <span>A sangeet, start to finish</span>
+                <em>Florals &middot; Light &middot; Stage</em>
+            </p>
+            <!-- The film's own stamp (a large logo burned into its top-left
+                 corner) is zoomed out of view as the film opens; this small,
+                 crisp logo takes its place. Decoration: the navbar names the brand. -->
+            <img class="film-mark" src="assets/brand/porwal-logo-white.png" width="480" height="196" alt="" aria-hidden="true">
+
+            <button class="film-sound" type="button" aria-pressed="false">
+                <span class="film-sound-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                <span>Sound</span>
+                <span class="film-sound-state" aria-hidden="true">off</span>
+            </button>
+            <button class="film-play" type="button" hidden>
+                <span class="film-play-icon" aria-hidden="true"></span>
+                Play the film
+            </button>
+        </div>
+    </section>
 
     <!-- The reel. Matched to the second recording: one large centred frame,
          thin chevrons flush inside its edges, and a change that dips through
@@ -292,28 +288,38 @@
     <!-- tabindex is what makes the keydown handler reachable at all: without
          it the section can never take focus, so the arrow keys below it were
          dead code. -->
-    <section class="ed-reel" tabindex="0" aria-roledescription="carousel"
-             aria-label="Selected work, use left and right arrow keys">
+    <section class="ed-reel" id="work" tabindex="0" aria-roledescription="carousel"
+             aria-label="Our ceremonies, use left and right arrow keys">
+        <!-- One slide per ceremony, in the order of the Ceremonies menu
+             (assets/gallery-data.js). The picture is the ceremony's cover:
+             its first photo there, or, once one is published, a photo filed
+             under that category in the admin (assets/cms.js). Clicking the
+             picture or the caption opens that ceremony's page. -->
         <div class="ed-reel-stage" id="edReel">
-            <img class="ed-slide is-on" src="https://images.unsplash.com/photo-1587271407850-8d438ca9fdf2?auto=format&fit=crop&q=80&w=1500&h=970"
-                 decoding="async" alt="A mandap stage dressed in florals and drapery">
-            <img class="ed-slide" src="https://images.unsplash.com/photo-1751257567128-a90534b263e6?auto=format&fit=crop&q=80&w=1500&h=970"
-                 loading="lazy" decoding="async" alt="A candlelit reception tablescape">
-            <img class="ed-slide" src="https://images.unsplash.com/photo-1751257547111-9641cb540f4d?auto=format&fit=crop&q=80&w=1500&h=970"
-                 loading="lazy" decoding="async" alt="A rose wall backdrop">
-            <img class="ed-slide" src="https://images.unsplash.com/photo-1756383537862-fb709221c504?auto=format&fit=crop&q=80&w=1500&h=970"
-                 loading="lazy" decoding="async" alt="Reception drapery lit from within">
-            <img class="ed-slide" src="https://images.unsplash.com/photo-1741969494307-55394e3e4071?auto=format&fit=crop&q=80&w=1500&h=970"
-                 loading="lazy" decoding="async" alt="A balloon installation for a birthday">
-            <img class="ed-slide" src="https://images.unsplash.com/photo-1560128411-79892dd93bf8?auto=format&fit=crop&q=80&w=1500&h=970"
-                 loading="lazy" decoding="async" alt="Candlelit drapery at dusk">
+            <img class="ed-slide is-on" data-ceremony="haldi" data-name="Haldi" src="https://images.unsplash.com/photo-1751257547111-9641cb540f4d?auto=format&fit=crop&q=80&w=1500&h=970"
+                 decoding="async" alt="Haldi décor: marigold, turmeric and morning light">
+            <img class="ed-slide" data-ceremony="mehndi" data-name="Mehndi" src="https://images.unsplash.com/photo-1751257741300-23ac727692d0?auto=format&fit=crop&q=80&w=1500&h=970"
+                 loading="lazy" decoding="async" alt="Mehndi décor: low seating and bright florals">
+            <img class="ed-slide" data-ceremony="events" data-name="Events" src="https://images.unsplash.com/photo-1751257567128-a90534b263e6?auto=format&fit=crop&q=80&w=1500&h=970"
+                 loading="lazy" decoding="async" alt="Event décor: a birthday or party dressed in candlelight and florals">
+            <img class="ed-slide" data-ceremony="sangeet" data-name="Sangeet" src="https://images.unsplash.com/photo-1756383537862-fb709221c504?auto=format&fit=crop&q=80&w=1500&h=970"
+                 loading="lazy" decoding="async" alt="Sangeet décor: a stage lit for the music">
+            <img class="ed-slide" data-ceremony="mandap" data-name="Mandap" src="https://images.unsplash.com/photo-1587271407850-8d438ca9fdf2?auto=format&fit=crop&q=80&w=1500&h=970"
+                 loading="lazy" decoding="async" alt="Mandap décor: florals, drapery and pillars of light">
+            <img class="ed-slide" data-ceremony="reception" data-name="Reception" src="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&q=80&w=1500&h=970"
+                 loading="lazy" decoding="async" alt="Reception décor: long tables under a lit ceiling">
         </div>
-        <button class="ed-arrow ed-arrow-prev" type="button" aria-label="Previous image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <button class="ed-arrow ed-arrow-next" type="button" aria-label="Next image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <a class="ed-reel-cap" href="gallery.html?c=haldi">
+            <span class="ed-reel-num" aria-hidden="true">01 / 06</span>
+            <span class="ed-reel-name">Haldi</span>
+            <span class="ed-reel-go">See the d&eacute;cor <span aria-hidden="true">&rarr;</span></span>
+        </a>
+        <button class="ed-arrow ed-arrow-prev" type="button" aria-label="Previous ceremony"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button class="ed-arrow ed-arrow-next" type="button" aria-label="Next ceremony"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </section>
 
     <section class="ed-statement">
-        <p class="ed-eyebrow">The Opula Promise</p>
+        <p class="ed-eyebrow">The Porwal Promise</p>
         <h2 class="ed-quote">&ldquo;You dream it. We stage it. They remember it.&rdquo;</h2>
         <div class="ed-body">
             <p>A celebration is a room full of decisions — the drapery, the blooms,
@@ -325,122 +331,303 @@
         <p class="ed-kicker">We are making memory out of material.</p>
     </section>
 
-    <!-- ===================== THE BENTO GALLERY =====================
-         One large frame, two mediums beside it, six smaller below.
+    <!-- ===================== THE ATELIER (decor gallery row) =====================
+         Every piece of the row stands on one gilt rail, like objects along a
+         ledge in a hall: photographs in shaped frames (an arch, a capsule, a
+         long window, a circle), and between them panels that are not
+         photographs at all, so the section says something the reel above it
+         does not — the palettes, the numbers, the drawing a room starts as.
 
-         Each card holds its picture at 115% and lets the scroll ease it
-         back to 100% — the zoom runs OUT, not in, so the frame settles as
-         you arrive at it rather than pushing past you.
+         The section pins and the row slides right to left as you scroll; the
+         counter at the top follows it. Each frame zooms out as it arrives and
+         its picture drifts slower than the frame (parallax).
 
-         The scroll zoom lives on .bento-media and the hover zoom lives on
-         the <img> inside it. Two elements, because GSAP writes an inline
-         transform and a CSS hover rule on the same node would never win. -->
-    <section class="ed-bento" aria-label="Selected decor work">
+         Cards (.bento-card) are the categories: assets/cms.js swaps their
+         pictures for the database's when it has some, and keeps the copy.
+         Panels (.bento-aside) are design, not content: data-after says which
+         card they follow, data-min how many cards there must be for them to
+         show (so a short row is not padded out with panels). -->
+    <section class="ed-bento" aria-label="Our decor crafts">
+
+        <header class="atelier-head">
+            <div class="atelier-title">
+                <p class="atelier-eyebrow">The Atelier</p>
+                <h2 class="atelier-heading">The crafts behind <em>every</em> celebration</h2>
+            </div>
+            <div class="atelier-meter" aria-hidden="true">
+                <span class="atelier-now">01</span>
+                <span class="atelier-bar"><i></i></span>
+                <span class="atelier-total">09</span>
+            </div>
+        </header>
 
         <div class="bento-grid">
-        <figure class="bento-card bento-hero">
-            <div class="bento-media">
-                <img src="https://images.unsplash.com/photo-1587271407850-8d438ca9fdf2?auto=format&fit=crop&q=80&w=1200&h=900" width="1200" height="900"
-                     loading="lazy" decoding="async" alt="A mandap stage dressed in florals and drapery">
-            </div>
+
+        <figure class="bento-card is-arch" data-slug="aanya-dev" data-film="assets/video/reception-1-full.mp4" data-film-start="0" data-film-poster="assets/video/reception-1-full.jpg"
+                tabindex="0" role="button" aria-haspopup="dialog" aria-label="Mandap &amp; Stage, play the film with sound">
+            <div class="bento-frame"><div class="bento-media">
+                <!-- The whole reception film, from its start: the venue, the
+                     draped hall, then the mandap. -->
+                <video muted loop playsinline preload="none" poster="assets/video/atelier/reception-1-start.jpg"
+                       data-src="assets/video/atelier/reception-1.mp4" aria-label="The reception, start to finish: the venue, the draped hall and the mandap stage"></video>
+            </div><span class="bento-play" aria-hidden="true"></span></div>
             <figcaption class="bento-cap">
-                <span class="bento-index">01</span>
+                <span class="bento-meta">
+                    <span class="bento-index">01</span>
+                    <span class="bento-swatches" aria-hidden="true"><i style="--c:#e2a42b"></i><i style="--c:#b8452f"></i><i style="--c:#c9a961"></i><i style="--c:#f6efe2"></i></span>
+                    <span class="bento-go" aria-hidden="true">Watch &#8594;</span>
+                </span>
                 <span class="bento-name">Mandap &amp; Stage</span>
-                <span class="bento-go" aria-hidden="true">&#8594;</span>
+                <span class="bento-line">Where the vows are made: a canopy of marigold and four pillars of light.</span>
+                <span class="bento-mat">Marigold &middot; Orchid &middot; Brass</span>
             </figcaption>
         </figure>
-        <figure class="bento-card bento-med">
-            <div class="bento-media">
-                <img src="https://images.unsplash.com/photo-1751257567128-a90534b263e6?auto=format&fit=crop&q=80&w=900&h=560" width="900" height="560"
-                     loading="lazy" decoding="async" alt="A candlelit reception tablescape">
+
+        <aside class="bento-aside aside-palette" data-after="1" data-min="2" aria-label="Signature colour palettes">
+            <div class="aside-art">
+                <span class="palette" style="--h:100%;--c1:#e2a42b;--c2:#f0bf5a;--c3:#f7dca0;--c4:#fbf3e2"></span>
+                <span class="palette" style="--h:84%;--c1:#9e1f4f;--c2:#cf5f86;--c3:#efbfcb;--c4:#c9a961"></span>
+                <span class="palette" style="--h:92%;--c1:#cdb68a;--c2:#e4dacb;--c3:#f4eee3;--c4:#a9b39a"></span>
+                <span class="palette" style="--h:76%;--c1:#4f5d2f;--c2:#7f8f4e;--c3:#c3cb94;--c4:#eadfc3"></span>
             </div>
-            <figcaption class="bento-cap">
-                <span class="bento-index">02</span>
-                <span class="bento-name">Tablescapes</span>
-                <span class="bento-go" aria-hidden="true">&#8594;</span>
-            </figcaption>
-        </figure>
-        <figure class="bento-card bento-med">
-            <div class="bento-media">
-                <img src="https://images.unsplash.com/photo-1756383537862-fb709221c504?auto=format&fit=crop&q=80&w=900&h=560" width="900" height="560"
-                     loading="lazy" decoding="async" alt="Reception drapery lit from within">
+            <div class="aside-cap">
+                <p class="aside-eyebrow">Signature palettes</p>
+                <h3 class="aside-title">Colour, chosen like fabric</h3>
+                <ul class="aside-swatch-list">
+                    <li><b style="--c:#e2a42b"></b>Haldi Sun</li>
+                    <li><b style="--c:#cf5f86"></b>Rani &amp; Gold</li>
+                    <li><b style="--c:#cdb68a"></b>Moonlit Ivory</li>
+                    <li><b style="--c:#7f8f4e"></b>Mehndi Leaf</li>
+                </ul>
             </div>
+        </aside>
+
+        <figure class="bento-card is-pill" data-slug="ishita-rohan" data-film="assets/video/drapery-full.mp4" data-film-start="0" data-film-poster="assets/video/drapery-full.jpg"
+                tabindex="0" role="button" aria-haspopup="dialog" aria-label="Drapery &amp; Ceiling, play the film with sound">
+            <div class="bento-frame"><div class="bento-media">
+                <video muted loop playsinline preload="none" poster="assets/video/atelier/drapery.jpg"
+                       data-src="assets/video/atelier/drapery.mp4" aria-label="White drapery ceilings, crystal chandeliers and a draped stage"></video>
+            </div><span class="bento-play" aria-hidden="true"></span></div>
             <figcaption class="bento-cap">
-                <span class="bento-index">03</span>
+                <span class="bento-meta">
+                    <span class="bento-index">02</span>
+                    <span class="bento-swatches" aria-hidden="true"><i style="--c:#f4eee3"></i><i style="--c:#e4dacb"></i><i style="--c:#cdb68a"></i><i style="--c:#3b3129"></i></span>
+                    <span class="bento-go" aria-hidden="true">Watch &#8594;</span>
+                </span>
                 <span class="bento-name">Drapery &amp; Ceiling</span>
-                <span class="bento-go" aria-hidden="true">&#8594;</span>
+                <span class="bento-line">Metres of silk lifted overhead, so the whole room looks up.</span>
+                <span class="bento-mat">Chiffon &middot; Fairy lights &middot; Crystal</span>
             </figcaption>
         </figure>
-        <figure class="bento-card bento-sm">
-            <div class="bento-media">
-                <img src="https://images.unsplash.com/photo-1751257547111-9641cb540f4d?auto=format&fit=crop&q=80&w=760&h=560" width="760" height="560"
-                     loading="lazy" decoding="async" alt="A rose wall backdrop">
-            </div>
+
+        <figure class="bento-card is-arch" data-slug="meera-arjun" data-film="assets/video/sangeet-2-full.mp4" data-film-start="0" data-film-poster="assets/video/sangeet-2-full.jpg"
+                tabindex="0" role="button" aria-haspopup="dialog" aria-label="Floral Walls, play the film with sound">
+            <div class="bento-frame"><div class="bento-media">
+                <!-- The whole sangeet film, from its start. -->
+                <video muted loop playsinline preload="none" poster="assets/video/sangeet-2-tall.jpg"
+                       data-src="assets/video/atelier/sangeet-2.mp4" aria-label="A sangeet: rippling white ceiling installations, chandeliers and a lit stage"></video>
+            </div><span class="bento-play" aria-hidden="true"></span></div>
             <figcaption class="bento-cap">
-                <span class="bento-index">04</span>
+                <span class="bento-meta">
+                    <span class="bento-index">03</span>
+                    <span class="bento-swatches" aria-hidden="true"><i style="--c:#efc3cb"></i><i style="--c:#f3d9a8"></i><i style="--c:#a9b39a"></i><i style="--c:#fbf6ee"></i></span>
+                    <span class="bento-go" aria-hidden="true">Watch &#8594;</span>
+                </span>
                 <span class="bento-name">Floral Walls</span>
-                <span class="bento-go" aria-hidden="true">&#8594;</span>
+                <span class="bento-line">Backdrops grown stem by stem, built for the photographs.</span>
+                <span class="bento-mat">Spray roses &middot; Hydrangea &middot; Moss</span>
             </figcaption>
         </figure>
-        <figure class="bento-card bento-sm">
-            <div class="bento-media">
-                <img src="https://images.unsplash.com/photo-1560128411-79892dd93bf8?auto=format&fit=crop&q=80&w=760&h=560" width="760" height="560"
-                     loading="lazy" decoding="async" alt="Candlelit drapery at dusk">
-            </div>
+
+        <figure class="bento-card is-round" data-slug="aanya-dev" data-film="assets/video/reception-2-full.mp4" data-film-start="0" data-film-poster="assets/video/reception-2-full.jpg"
+                tabindex="0" role="button" aria-haspopup="dialog" aria-label="Candlelight, play the film with sound">
+            <div class="bento-frame"><div class="bento-media">
+                <video muted loop playsinline preload="none" poster="assets/video/atelier/candlelight.jpg"
+                       data-src="assets/video/atelier/candlelight.mp4" aria-label="Candlelit drapery at dusk"></video>
+            </div><span class="bento-play" aria-hidden="true"></span></div>
             <figcaption class="bento-cap">
-                <span class="bento-index">05</span>
+                <span class="bento-meta">
+                    <span class="bento-index">04</span>
+                    <span class="bento-swatches" aria-hidden="true"><i style="--c:#f7d58b"></i><i style="--c:#e8a24a"></i><i style="--c:#8a5a2b"></i><i style="--c:#2c2620"></i></span>
+                    <span class="bento-go" aria-hidden="true">Watch &#8594;</span>
+                </span>
                 <span class="bento-name">Candlelight</span>
-                <span class="bento-go" aria-hidden="true">&#8594;</span>
+                <span class="bento-line">Hundreds of small flames: the light everyone remembers.</span>
+                <span class="bento-mat">Pillars &middot; Votives &middot; Hurricanes</span>
             </figcaption>
         </figure>
-        <figure class="bento-card bento-sm">
-            <div class="bento-media">
-                <img src="https://images.unsplash.com/photo-1751257741300-23ac727692d0?auto=format&fit=crop&q=80&w=760&h=560" width="760" height="560"
-                     loading="lazy" decoding="async" alt="A stage lit from above">
+
+        <aside class="bento-aside aside-numbers" data-after="4" data-min="5" aria-label="A wedding by the numbers">
+            <div class="aside-art">
+                <ul class="numbers">
+                    <li><strong><span data-count="12000">12,000</span></strong><span class="numbers-say">fresh stems for one mandap</span></li>
+                    <li><strong><span data-count="300">300</span><em>m</em></strong><span class="numbers-say">of silk drapery overhead</span></li>
+                    <li><strong><span data-count="1200">1,200</span></strong><span class="numbers-say">candles, each lit by hand</span></li>
+                    <li><strong><span data-count="36">36</span><em>hrs</em></strong><span class="numbers-say">from an empty hall to the first guest</span></li>
+                </ul>
             </div>
+            <div class="aside-cap">
+                <p class="aside-eyebrow">By the numbers</p>
+                <h3 class="aside-title">One wedding, counted</h3>
+                <p class="aside-note">What goes into a three-day Porwal wedding.</p>
+            </div>
+        </aside>
+
+        <!-- A horizontal film (a DJ night), so this card takes the wide frame. -->
+        <figure class="bento-card is-wide" data-slug="ishita-rohan" data-film="assets/video/dj-night-full.mp4" data-film-start="0" data-film-poster="assets/video/dj-night-full.jpg"
+                tabindex="0" role="button" aria-haspopup="dialog" aria-label="Stage Lighting, play the film with sound">
+            <div class="bento-frame"><div class="bento-media">
+                <video muted loop playsinline preload="none" poster="assets/video/atelier/dj-night.jpg"
+                       data-src="assets/video/atelier/dj-night.mp4" aria-label="A DJ night: LED tunnels, neon and walls of fairy lights"></video>
+            </div><span class="bento-play" aria-hidden="true"></span></div>
             <figcaption class="bento-cap">
-                <span class="bento-index">06</span>
+                <span class="bento-meta">
+                    <span class="bento-index">05</span>
+                    <span class="bento-swatches" aria-hidden="true"><i style="--c:#6b4a7a"></i><i style="--c:#3a4fc4"></i><i style="--c:#f2c46d"></i><i style="--c:#14111c"></i></span>
+                    <span class="bento-go" aria-hidden="true">Watch &#8594;</span>
+                </span>
                 <span class="bento-name">Stage Lighting</span>
-                <span class="bento-go" aria-hidden="true">&#8594;</span>
+                <span class="bento-line">LED tunnels, neon and fairy-light walls for a night that keeps going.</span>
+                <span class="bento-mat">LED walls &middot; Neon &middot; Fairy lights</span>
             </figcaption>
         </figure>
-        <figure class="bento-card bento-sm">
-            <div class="bento-media">
-                <img src="https://images.unsplash.com/photo-1741969494307-55394e3e4071?auto=format&fit=crop&q=80&w=760&h=560" width="760" height="560"
-                     loading="lazy" decoding="async" alt="A balloon installation for a birthday">
-            </div>
+
+        <figure class="bento-card is-arch" data-slug="meera-arjun" data-film="assets/video/reception-walk-tall.mp4" data-film-start="0" data-film-poster="assets/video/reception-walk-tall.jpg"
+                tabindex="0" role="button" aria-haspopup="dialog" aria-label="Grand Entrances, play the film with sound">
+            <div class="bento-frame"><div class="bento-media">
+                <video muted loop playsinline preload="none" poster="assets/video/atelier/reception-walk.jpg"
+                       data-src="assets/video/atelier/reception-walk.mp4" aria-label="A red-draped entrance under crystal chandeliers"></video>
+            </div><span class="bento-play" aria-hidden="true"></span></div>
             <figcaption class="bento-cap">
-                <span class="bento-index">07</span>
-                <span class="bento-name">Balloon Arches</span>
-                <span class="bento-go" aria-hidden="true">&#8594;</span>
+                <span class="bento-meta">
+                    <span class="bento-index">06</span>
+                    <span class="bento-swatches" aria-hidden="true"><i style="--c:#8e1b24"></i><i style="--c:#c8323c"></i><i style="--c:#f3dca2"></i><i style="--c:#2c2620"></i></span>
+                    <span class="bento-go" aria-hidden="true">Watch &#8594;</span>
+                </span>
+                <span class="bento-name">Grand Entrances</span>
+                <span class="bento-line">Red drapery, crystal chandeliers and a walkway that announces the evening.</span>
+                <span class="bento-mat">Drapery &middot; Chandeliers &middot; Florals</span>
             </figcaption>
         </figure>
-        <figure class="bento-card bento-sm">
-            <div class="bento-media">
-                <img src="https://images.unsplash.com/photo-1774290687229-a725965554c6?auto=format&fit=crop&q=80&w=760&h=560" width="760" height="560"
-                     loading="lazy" decoding="async" alt="A dressed birthday table">
+
+        <aside class="bento-aside aside-sketch" data-after="6" data-min="7" aria-label="How a room comes together">
+            <div class="aside-art">
+                <!-- A mandap in elevation: steps, four pillars, a cornice with a
+                     toran of leaves, an onion dome, swags of drapery with marigold
+                     strings, two diyas. Each line draws itself as the panel arrives
+                     (pathLength="1" is what lets one dash cover any line). -->
+                <svg class="mandap-sketch" viewBox="0 0 260 220" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
+                    <path class="ln" pathLength="1" d="M26 220 V208 H234 V220"/>
+                    <path class="ln" pathLength="1" d="M40 208 V198 H220 V208"/>
+                    <path class="ln" pathLength="1" d="M49 198 V191 H63 V198"/>
+                    <path class="ln" pathLength="1" d="M197 198 V191 H211 V198"/>
+                    <path class="ln" pathLength="1" d="M89 198 V192 H101 V198"/>
+                    <path class="ln" pathLength="1" d="M159 198 V192 H171 V198"/>
+                    <path class="ln" pathLength="1" d="M52 191 V100"/>
+                    <path class="ln" pathLength="1" d="M60 191 V100"/>
+                    <path class="ln" pathLength="1" d="M200 191 V100"/>
+                    <path class="ln" pathLength="1" d="M208 191 V100"/>
+                    <path class="ln" pathLength="1" d="M92 192 V100"/>
+                    <path class="ln" pathLength="1" d="M98 192 V100"/>
+                    <path class="ln" pathLength="1" d="M162 192 V100"/>
+                    <path class="ln" pathLength="1" d="M168 192 V100"/>
+                    <path class="ln" pathLength="1" d="M40 100 L44 92 H216 L220 100 Z"/>
+                    <path class="ln" pathLength="1" d="M88 92 C88 62 118 58 130 30 C142 58 172 62 172 92"/>
+                    <path class="ln" pathLength="1" d="M130 30 V20"/>
+                    <path class="ln" pathLength="1" d="M127 16 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0"/>
+                    <path class="ln" pathLength="1" d="M44 92 C44 80 54 78 56 68 C58 78 68 80 68 92"/>
+                    <path class="ln" pathLength="1" d="M56 68 V61"/>
+                    <path class="ln" pathLength="1" d="M192 92 C192 80 202 78 204 68 C206 78 216 80 216 92"/>
+                    <path class="ln" pathLength="1" d="M204 68 V61"/>
+                    <path class="ln" pathLength="1" d="M100 100 l2.5 7 l2.5 -7 l2.5 7 l2.5 -7 l2.5 7 l2.5 -7 l2.5 7 l2.5 -7 l2.5 7 l2.5 -7 l2.5 7 l2.5 -7 l2.5 7 l2.5 -7 l2.5 7 l2.5 -7 l2.5 7 l2.5 -7 l2.5 7 l2.5 -7 l2.5 7 l2.5 -7 l2.5 7 l2.5 -7"/>
+                    <path class="ln" pathLength="1" d="M98 134 C98 116 118 114 130 108 C142 114 162 116 162 134"/>
+                    <path class="ln" pathLength="1" d="M60 106 Q76 130 92 106"/>
+                    <path class="ln" pathLength="1" d="M168 106 Q184 130 200 106"/>
+                    <path class="ln" pathLength="1" d="M60 106 C70 132 64 162 72 190"/>
+                    <path class="ln" pathLength="1" d="M200 106 C190 132 196 162 188 190"/>
+                    <path class="ln" pathLength="1" d="M103 194 Q110 201 117 194"/>
+                    <path class="ln" pathLength="1" d="M143 194 Q150 201 157 194"/>
+                    <circle class="dot" cx="66.4" cy="118.7" r="2.4"/>
+                    <circle class="dot" cx="71.2" cy="121.9" r="2.4"/>
+                    <circle class="dot" cx="76" cy="123" r="2.4"/>
+                    <circle class="dot" cx="80.8" cy="121.9" r="2.4"/>
+                    <circle class="dot" cx="85.6" cy="118.7" r="2.4"/>
+                    <circle class="dot" cx="174.4" cy="118.7" r="2.4"/>
+                    <circle class="dot" cx="179.2" cy="121.9" r="2.4"/>
+                    <circle class="dot" cx="184" cy="123" r="2.4"/>
+                    <circle class="dot" cx="188.8" cy="121.9" r="2.4"/>
+                    <circle class="dot" cx="193.6" cy="118.7" r="2.4"/>
+                    <path class="dot" d="M110 183 C112.6 186.6 112.6 189.6 110 191.2 C107.4 189.6 107.4 186.6 110 183 Z"/>
+                    <path class="dot" d="M150 183 C152.6 186.6 152.6 189.6 150 191.2 C147.4 189.6 147.4 186.6 150 183 Z"/>
+                </svg>
             </div>
+            <div class="aside-cap">
+                <p class="aside-eyebrow">From sketch to sundown</p>
+                <h3 class="aside-title">Every room begins as a pencil line</h3>
+                <ol class="aside-steps">
+                    <li>Moodboard</li>
+                    <li>Sketch &amp; sample</li>
+                    <li>Overnight build</li>
+                    <li>Lights up</li>
+                </ol>
+            </div>
+        </aside>
+
+        <!-- An upright film (a walk through one venue), so this card takes the tall pill frame. -->
+        <figure class="bento-card is-pill" data-slug="meera-arjun" data-film="assets/video/tables-full.mp4" data-film-start="0" data-film-poster="assets/video/tables-full.jpg"
+                tabindex="0" role="button" aria-haspopup="dialog" aria-label="Celebration Tables, play the film with sound">
+            <div class="bento-frame"><div class="bento-media">
+                <video muted loop playsinline preload="none" poster="assets/video/atelier/tables.jpg"
+                       data-src="assets/video/atelier/tables.mp4" aria-label="Floral tables, hanging installations, a carved stage and lounge seating"></video>
+            </div><span class="bento-play" aria-hidden="true"></span></div>
             <figcaption class="bento-cap">
-                <span class="bento-index">08</span>
+                <span class="bento-meta">
+                    <span class="bento-index">07</span>
+                    <span class="bento-swatches" aria-hidden="true"><i style="--c:#f5d6a8"></i><i style="--c:#e98f7f"></i><i style="--c:#9fb3a0"></i><i style="--c:#fff8ee"></i></span>
+                    <span class="bento-go" aria-hidden="true">Watch &#8594;</span>
+                </span>
                 <span class="bento-name">Celebration Tables</span>
-                <span class="bento-go" aria-hidden="true">&#8594;</span>
+                <span class="bento-line">Floral centrepieces, lounge seating and a stage, styled to the theme of the day.</span>
+                <span class="bento-mat">Centrepieces &middot; Lounges &middot; Florals</span>
             </figcaption>
         </figure>
-        <figure class="bento-card bento-sm">
-            <div class="bento-media">
-                <img src="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&q=80&w=760&h=560" width="760" height="560"
-                     loading="lazy" decoding="async" alt="A dark, dramatic bridal bouquet">
-            </div>
+
+        <figure class="bento-card is-round" data-slug="aanya-dev" data-film="assets/video/sagai-full.mp4" data-film-start="0" data-film-poster="assets/video/sagai-full.jpg"
+                tabindex="0" role="button" aria-haspopup="dialog" aria-label="Bouquets, play the film with sound">
+            <div class="bento-frame"><div class="bento-media">
+                <video muted loop playsinline preload="none" poster="assets/video/atelier/sagai.jpg"
+                       data-src="assets/video/atelier/sagai.mp4" aria-label="Pink roses, white blooms and a lit aisle"></video>
+            </div><span class="bento-play" aria-hidden="true"></span></div>
             <figcaption class="bento-cap">
-                <span class="bento-index">09</span>
+                <span class="bento-meta">
+                    <span class="bento-index">08</span>
+                    <span class="bento-swatches" aria-hidden="true"><i style="--c:#c25b6a"></i><i style="--c:#f0d2c8"></i><i style="--c:#fbf6ee"></i><i style="--c:#6e1f2e"></i></span>
+                    <span class="bento-go" aria-hidden="true">Watch &#8594;</span>
+                </span>
                 <span class="bento-name">Bouquets</span>
-                <span class="bento-go" aria-hidden="true">&#8594;</span>
+                <span class="bento-line">Pink roses and white blooms, gathered at every turn of the evening.</span>
+                <span class="bento-mat">Roses &middot; Garlands &middot; Chandeliers</span>
             </figcaption>
         </figure>
+
+        <aside class="bento-aside aside-door" data-after="end" data-min="3" aria-label="Plan your celebration">
+            <div class="aside-art">
+                <a class="door" href="#contact">
+                    <span class="door-eyebrow">Your celebration</span>
+                    <span class="door-title">Bring us the date. <em>We&rsquo;ll bring the room.</em></span>
+                    <span class="door-go">Begin a consultation <span aria-hidden="true">&#8594;</span></span>
+                </a>
+            </div>
+            <div class="aside-cap">
+                <a class="aside-link" href="gallery.html">See every ceremony <span aria-hidden="true">&#8594;</span></a>
+                <p class="aside-note">Haldi, mehndi, sangeet, mandap, reception and more.</p>
+            </div>
+        </aside>
+
         </div>
     </section>
 
-    <section class="ed-stories">
+    <section class="ed-stories" id="celebrations">
         <h2 class="ed-heading">Real Celebrations</h2>
         <p class="ed-sub">Like a river flows surely to the sea, so it goes some
             things are meant to be.</p>
@@ -472,7 +659,7 @@
             </figure>
         </div>
 
-        <p class="ed-handle">&commat;opuladecor</p>
+        <p class="ed-handle"><a href="https://www.instagram.com/porwaltentbwm/" target="_blank" rel="noopener">&commat;porwaltentbwm</a></p>
     </section>
 
 </div>
@@ -482,9 +669,9 @@
      to do was open a mail client. A button that asks for a booking has to
      land on something that can take one.
 
-     No backend here, so the form composes a mailto from what was typed and
-     hands it to the reader's mail app. That works today on a static host and
-     needs no keys. Swap FORM_ENDPOINT in the script below for a real POST
+     No backend here, so the form opens WhatsApp with a message written from
+     what was typed; the visitor presses send. That works today on a static
+     host and needs no keys. Swap FORM_ENDPOINT in the script below for a real POST
      URL (Formspree, Basin, your own handler) and it will send directly
      instead — the markup does not change. -->
 <section id="contact" class="enquire">
@@ -498,33 +685,25 @@
 
             <dl class="enquire-direct">
                 <div>
-                    <dt>Email</dt>
-                    <dd><a href="mailto:hello@opuladecor.com">hello@opuladecor.com</a></dd>
-                </div>
-                <div>
-                    <dt>Elsewhere</dt>
+                    <dt>Reach us</dt>
                     <dd>
-                        <a href="#">Instagram</a>
-                        <a href="#">WhatsApp</a>
+                        <a href="https://www.instagram.com/porwaltentbwm/" target="_blank" rel="noopener">Instagram</a>
+                        <a href="https://wa.me/919252448685" target="_blank" rel="noopener" title="Chat on WhatsApp: +91 92524 48685">WhatsApp</a>
                     </dd>
                 </div>
             </dl>
         </div>
 
         <form class="enquire-form" id="enquireForm" novalidate>
-            <div class="field">
-                <label for="eqName">Your name</label>
-                <input id="eqName" name="name_" type="text" autocomplete="name" required>
-            </div>
-
+            <!-- Phone is how we reach them, so it is the one contact asked for. -->
             <div class="field-row">
                 <div class="field">
-                    <label for="eqEmail">Email</label>
-                    <input id="eqEmail" name="email" type="email" autocomplete="email" required>
+                    <label for="eqName">Your name</label>
+                    <input id="eqName" name="name_" type="text" autocomplete="name" required>
                 </div>
                 <div class="field">
-                    <label for="eqPhone">Phone <span>optional</span></label>
-                    <input id="eqPhone" name="phone" type="tel" autocomplete="tel">
+                    <label for="eqPhone">Phone</label>
+                    <input id="eqPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required>
                 </div>
             </div>
 
@@ -581,7 +760,7 @@
     <section class="foot-cta">
         <p class="foot-eyebrow">Enquiries</p>
         <h2 class="foot-line">Let&rsquo;s stage something<br><em>worth remembering.</em></h2>
-        <a class="foot-btn" href="mailto:hello@opuladecor.com">
+        <a class="foot-btn" href="https://wa.me/919252448685?text=Hello%20Porwal%20Tent%20%26%20Decor%2C%20I%27d%20like%20to%20talk%20about%20decor%20for%20an%20upcoming%20celebration." target="_blank" rel="noopener" title="Chat on WhatsApp: +91 92524 48685">
             <span class="foot-btn-text">Start a conversation</span>
             <span class="foot-btn-arrow" aria-hidden="true">&#8594;</span>
         </a>
@@ -595,7 +774,9 @@
         <div class="foot-inner">
             <div class="foot-cols">
                 <div class="foot-col foot-col-brand">
-                    <span class="foot-mark">Opula <em>Decor</em></span>
+                    <a class="foot-logo" href="#top" aria-label="Porwal Tent &amp; Decor, home">
+                        <img src="assets/brand/porwal-logo.png" width="640" height="262" alt="" loading="lazy" decoding="async">
+                    </a>
                     <p class="foot-blurb">Wedding, birthday and event d&eacute;cor &mdash;
                         styled with story, colour and light.</p>
                 </div>
@@ -603,29 +784,23 @@
                 <nav class="foot-col" aria-label="Explore">
                     <h3 class="foot-head">Explore</h3>
                     <a class="foot-link" href="#work">Gallery</a>
-                    <a class="foot-link" href="#hero">Home</a>
+                    <a class="foot-link" href="#top">Home</a>
                 </nav>
 
                 <nav class="foot-col" aria-label="Connect">
                     <h3 class="foot-head">Connect</h3>
-                    <a class="foot-link" href="#">Instagram</a>
-                    <a class="foot-link" href="#">WhatsApp</a>
-                    <a class="foot-link" href="#">Pinterest</a>
+                    <a class="foot-link" href="https://www.instagram.com/porwaltentbwm/" target="_blank" rel="noopener">Instagram</a>
+                    <a class="foot-link" href="https://wa.me/919252448685" target="_blank" rel="noopener" title="Chat on WhatsApp: +91 92524 48685">WhatsApp</a>
                 </nav>
 
-                <div class="foot-col foot-col-say">
-                    <h3 class="foot-head">Say hello</h3>
-                    <a class="foot-mail" href="mailto:hello@opuladecor.com">hello@opuladecor.com</a>
-                </div>
             </div>
 
             <!-- Oversized and clipped by the footer's own edge. Outlined rather
                  than filled so it reads as watermark, not as a headline. -->
-            <div class="foot-word" aria-hidden="true">OPULA DECOR</div>
 
             <div class="foot-base">
-                <p class="foot-copy">&copy; 2026 Opula Decor. All rights reserved.</p>
-                <a class="foot-top" href="#hero">
+                <p class="foot-copy">&copy; 2026 Porwal Tent &amp; Decor. All rights reserved.</p>
+                <a class="foot-top" href="#top">
                     <span>Back to top</span>
                     <span class="foot-top-arrow" aria-hidden="true">&#8593;</span>
                 </a>
@@ -639,29 +814,39 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="assets/media.js"></script>
 <script src="assets/cms.js"></script>
+<script src="assets/gallery-data.js"></script>
+<script src="assets/nav-menu.js"></script>
+<script src="assets/film.js"></script>
+<script src="assets/reel-viewer.js"></script>
+<script src="assets/page.js"></script>
 <script>
     // Nav/anchor links still jump smoothly — scoped to the click instead
     // of the removed global `scroll-behavior:smooth`, so it never fights
     // the hero's scrubbed pin animation above.
-    document.querySelectorAll('a[href^="#"]').forEach((a) => {
-        a.addEventListener('click', (e) => {
-            const id = a.getAttribute('href').slice(1);
-            // A bare "#" is a placeholder, not a destination. Left alone the
-            // browser jumps to the top of the page, which reads as the site
-            // breaking rather than as a link with nowhere to go yet.
-            if (!id) { e.preventDefault(); return; }
-            const target = document.getElementById(id);
-            if (!target) return;
-            e.preventDefault();
-            /* scrollIntoView would put the section's top at the viewport top,
-               which for #work is inside the last of the white veil. hero-scene.js
-               publishes the nearest position where the veil has cleared. */
-            if (window.heroScrollTo) {
-              window.heroScrollTo(target, true);
-            } else {
-              target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
-        });
+    // One listener for the whole page, so links added later (the gallery
+    // row is rebuilt when the database answers) are covered too.
+    document.addEventListener('click', (e) => {
+        const a = e.target.closest && e.target.closest('a[href^="#"]');
+        if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        const id = a.getAttribute('href').slice(1);
+        // A bare "#" is a placeholder, not a destination. Left alone the
+        // browser jumps to the top of the page, which reads as the site
+        // breaking rather than as a link with nowhere to go yet.
+        if (!id) { e.preventDefault(); return; }
+        const target = document.getElementById(id);
+        if (!target) return;
+        e.preventDefault();
+        /* assets/page.js publishes heroScrollTo, which also corrects for
+           fonts and late images moving the target while it scrolls. */
+        if (window.heroScrollTo) {
+          // Smooth, unless the visitor's system asks for reduced motion.
+          window.heroScrollTo(target, !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        } else {
+          target.scrollIntoView({
+              behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+              block: 'start',
+          });
+        }
     });
 </script>
 
@@ -683,6 +868,40 @@
         const stage = document.getElementById('edReel');
         if (!stage) return;
         const slides = [...stage.querySelectorAll('.ed-slide')];
+
+        /* One slide per ceremony. A slide that is not a photo from the
+           database takes its picture from the ceremony list
+           (assets/gallery-data.js: the ceremony's first photo), so changing it
+           there changes it here too. Photos sized in their address get the
+           slideshow's wide crop instead of the gallery tile's tall one. */
+        if (typeof CEREMONIES !== 'undefined' && Array.isArray(CEREMONIES)) {
+            slides.forEach(function (s) {
+                if (s.hasAttribute('data-real') || !s.dataset.ceremony) return;
+                const c = CEREMONIES.find(function (x) { return x && x.slug === s.dataset.ceremony; });
+                const p = c && (c.cover || (c.photos || [])[0]);
+                const src = typeof p === 'string' ? p : (p && p.src);
+                if (!src) return;
+                const wide = src.replace(/([?&])w=\d+&h=\d+/, '$1w=1500&h=970');
+                if (s.getAttribute('src') !== wide) s.src = wide;
+            });
+        }
+
+        /* The caption on the picture: the ceremony on show, and the link to
+           its page. Follows the slides as they change. */
+        const cap = document.querySelector('.ed-reel-cap');
+        function caption(i) {
+            if (!cap) return;
+            const s = slides[i];
+            const slug = s && s.dataset.ceremony;
+            cap.hidden = !slug;
+            if (!slug) return;
+            cap.href = 'gallery.html?c=' + encodeURIComponent(slug);
+            cap.querySelector('.ed-reel-num').textContent =
+                String(i + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0');
+            cap.querySelector('.ed-reel-name').textContent = s.dataset.name || slug;
+        }
+        caption(Math.max(0, slides.findIndex(function (s) { return s.classList.contains('is-on'); })));
+
         // Arrows only make sense with something to go to.
         document.querySelectorAll('.ed-reel .ed-arrow').forEach(function (a) { a.hidden = slides.length < 2; });
         if (slides.length < 2) {
@@ -751,6 +970,7 @@
             const from = slides[at];
             at = (at + dir + slides.length) % slides.length;
             const to = slides[at];
+            caption(at);
 
             to.style.zIndex = '2';
             from.style.zIndex = '1';
@@ -858,26 +1078,52 @@
 </script>
 
 <script>
-    /* Bento gallery: pinned horizontal scroll.
+    /* The atelier row: pinned, sliding sideways.
 
-       The section pins to the top of the screen and the row of cards slides
-       from right to left as you scroll down, until the last card has arrived;
-       then the pin lets go. One tween moves the whole row, `ease: none`, and
-       its scrub is smoothed a little (0.8) so the row glides to a stop
-       instead of snapping to the wheel.
+       The section pins (held by its centre) and the row slides from right to
+       left as you scroll down, until the last piece has arrived; then the pin
+       lets go. One tween moves the whole row, `ease: none`, and its scrub is
+       smoothed a little (0.8) so the row glides to a stop instead of snapping
+       to the wheel.
 
-       Each card keeps the soft zoom-out it always had (1.15 -> 1, caption
-       rising in) — but now it plays as the card travels in from the right
-       edge, driven by the row's own movement (`containerAnimation`) rather
-       than by the page's vertical position, which no longer moves while the
-       section is pinned. */
+       Everything else plays off the row's own movement (`containerAnimation`)
+       rather than the page's vertical position, which does not change while
+       the section is pinned:
+         - each frame zooms out (1.12 -> 1) as it comes in from the right, and
+           its picture drifts more slowly than the frame across the screen;
+         - each label rises in;
+         - the palette arches grow up out of the rail, the mandap sketch draws
+           itself line by line, and the numbers count up once;
+         - the 01 / 09 counter and its hairline follow the row.
+
+       hero-scene.css draws the finished state of all of it, so with no GSAP
+       (CDN slow, blocked, offline) or with reduced motion there is nothing to
+       undo: the row simply becomes a swipeable strip. */
     function bentoBuild() {
         const section = document.querySelector('.ed-bento');
         const track = section && section.querySelector('.bento-grid');
         const cards = track ? [...track.querySelectorAll('.bento-card')] : [];
         if (!cards.length) return;
+        const asides = [...track.querySelectorAll('.bento-aside')];
 
         section.classList.remove('is-static', 'is-fit');
+        section.__slide = null;
+
+        /* Older browsers without overflow:clip (hero-scene.css): tabbing to a
+           card off to the right, or find-in-page, scrolls the section itself
+           sideways, on top of the slide, and the row ends up off screen. Put
+           it straight back. Added once; the section outlives rebuilds. */
+        if (!section.__noShift) {
+            section.__noShift = true;
+            section.addEventListener('scroll', function () { if (section.scrollLeft) section.scrollLeft = 0; });
+        }
+
+        const two = function (n) { return String(n).padStart(2, '0'); };
+        const nowEl = section.querySelector('.atelier-now');
+        const totalEl = section.querySelector('.atelier-total');
+        const barEl = section.querySelector('.atelier-bar i');
+        if (totalEl) totalEl.textContent = two(cards.length);
+        if (nowEl) nowEl.textContent = two(1);
 
         const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -907,33 +1153,19 @@
             }
         }
 
-        function settle() {
-            cards.forEach(function (card) {
-                const media = card.querySelector('.bento-media');
-                const cap = card.querySelector('.bento-cap');
-                if (media) {
-                    media.style.transform = 'translateZ(0)';
-                    media.style.opacity = '1';
-                }
-                if (cap) cap.style.opacity = '1';
-            });
-        }
+        const counters = [...track.querySelectorAll('[data-count]')];
+        function writeCount(el, v) { el.textContent = Math.round(v).toLocaleString('en-IN'); }
+
         function cleanup() {
             if (watcher) watcher.disconnect();
             videos.forEach(function (v) { v.pause(); });
+            // Counting rewrites the text; leave the real figures behind.
+            counters.forEach(function (el) { writeCount(el, Number(el.dataset.count)); });
+            if (barEl) barEl.style.transform = '';
         }
 
         if (still || !window.gsap || !window.ScrollTrigger) {
-            /* Settle every card by hand and stop.
-
-               The CSS ships the cards at scale(1.15)/opacity .9 with the
-               titles at opacity 0, because GSAP is what animates them out of
-               that state. Returning early without undoing it left a
-               permanently dim, over-zoomed row with no captions whenever the
-               CDN was slow, blocked or offline. The row becomes a plain
-               swipeable strip instead of a pinned one. */
             section.classList.add('is-static');
-            settle();
             return function () { section.classList.remove('is-static'); cleanup(); };
         }
 
@@ -953,8 +1185,17 @@
            pin — a pin with no distance would just hold the page still. */
         if (distance() < 40) {
             section.classList.add('is-fit');
-            settle();
             return function () { section.classList.remove('is-fit'); cleanup(); };
+        }
+
+        /* The counter: the hairline fills with the row's progress, and the
+           number steps through the categories as it goes. Written only when
+           it changes. */
+        let shown = 1;
+        function follow(p) {
+            if (barEl) barEl.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+            const n = Math.min(cards.length, 1 + Math.floor(p * cards.length));
+            if (n !== shown && nowEl) { shown = n; nowEl.textContent = two(n); }
         }
 
         // Everything GSAP makes below lives in this context, so one revert()
@@ -963,9 +1204,18 @@
             const slide = gsap.to(track, {
                 x: function () { return -distance(); },
                 ease: 'none',
+                // The tween's own progress, so the counter moves with the
+                // smoothed row rather than ahead of it with the wheel.
+                onUpdate: function () { follow(this.progress()); },
                 scrollTrigger: {
                     trigger: section,
-                    start: 'top top',
+                    /* Held by its centre: the section is only as tall as the
+                       heading and the row (hero-scene.css), so pinning its top
+                       to the top of the screen would park it under the navbar.
+                       A little below the middle (53%), because the navbar takes
+                       the top of the screen: on a short laptop screen the
+                       heading otherwise touched it. */
+                    start: 'center 53%',
                     end: function () { return '+=' + distance(); },
                     pin: true,
                     pinSpacing: true,
@@ -978,33 +1228,120 @@
                 }
             });
 
+            // Every trigger below plays off the row's movement, not the page's.
+            function along(el, extra) {
+                return Object.assign({ trigger: el, containerAnimation: slide, invalidateOnRefresh: true }, extra);
+            }
+
+            /* Where an entrance finishes: once the piece's left edge reaches
+               `want`% across the screen — or sooner, if the row stops before
+               it gets that far. The last pieces never travel far left (the
+               doorway ends three-quarters of the way across a wide screen),
+               and without this they were left half-faded for good. A
+               function, so it is worked out again on every refresh. */
+            function settleBy(el, want) {
+                return function () {
+                    const cs = getComputedStyle(section);
+                    const leftAtEnd = parseFloat(cs.paddingLeft) + el.offsetLeft - distance();
+                    // Where it stops, as a % of the screen, plus a margin so
+                    // the entrance completes just before the row stops. A
+                    // larger % is further right, so reached sooner.
+                    const stop = Math.ceil(leftAtEnd / section.clientWidth * 100) + 3;
+                    return 'left ' + Math.min(90, Math.max(want, stop)) + '%';
+                };
+            }
+
             cards.forEach(function (card) {
                 const media = card.querySelector('.bento-media');
                 const cap = card.querySelector('.bento-cap');
+                if (!media) return;
 
                 const tl = gsap.timeline({
-                    scrollTrigger: {
-                        trigger: card,
-                        containerAnimation: slide,
-                        start: 'left 94%',     // begins as the card's edge enters
-                        end: 'left 58%',       // settled once it is well inside
-                        scrub: true,
-                        invalidateOnRefresh: true
-                    }
+                    // From the moment the card's edge enters to when it is
+                    // well inside.
+                    scrollTrigger: along(card, { start: 'left 94%', end: settleBy(card, 58), scrub: true })
                 });
+                tl.fromTo(media, { scale: 1.12 }, { scale: 1, ease: 'none', duration: 1 }, 0);
+                // The label arrives early and then stays — it should not still
+                // be fading when the picture has already settled.
+                if (cap) tl.fromTo(cap, { opacity: 0, y: 16 }, { opacity: 1, y: 0, ease: 'none', duration: 0.45 }, 0);
 
-                tl.fromTo(media,
-                    { scale: 1.15, opacity: 0.9 },
-                    { scale: 1, opacity: 1, ease: 'none', duration: 1 }, 0);
+                // Parallax: across the whole pass, the picture travels a
+                // little less than its frame, so the frame reads as a window.
+                gsap.fromTo(media, { xPercent: -6 }, {
+                    xPercent: 6, ease: 'none',
+                    scrollTrigger: along(card, { start: 'left right', end: 'right left', scrub: true })
+                });
+            });
 
-                // The title arrives early and then stays — it should not
-                // still be fading when the picture has already settled.
+            asides.forEach(function (aside) {
+                const cap = aside.querySelector('.aside-cap');
                 if (cap) {
-                    tl.fromTo(cap,
-                        { opacity: 0, y: 14 },
-                        { opacity: 1, y: 0, ease: 'none', duration: 0.42 }, 0);
+                    gsap.fromTo(cap, { opacity: 0, y: 16 }, {
+                        opacity: 1, y: 0, ease: 'none',
+                        scrollTrigger: along(aside, { start: 'left 94%', end: settleBy(aside, 72), scrub: true })
+                    });
+                }
+
+                // Palettes grow up out of the rail, one after another.
+                const strips = aside.querySelectorAll('.palette');
+                if (strips.length) {
+                    gsap.fromTo(strips, { scaleY: 0 }, {
+                        scaleY: 1, ease: 'none', stagger: 0.18,
+                        scrollTrigger: along(aside, { start: 'left 96%', end: 'left 50%', scrub: true })
+                    });
+                }
+
+                // The mandap draws itself: steps, pillars, cornice, dome,
+                // drapery — then the marigolds and the two flames.
+                const lines = aside.querySelectorAll('.mandap-sketch .ln');
+                if (lines.length) {
+                    const draw = gsap.timeline({
+                        scrollTrigger: along(aside, { start: 'left 100%', end: 'left 30%', scrub: true })
+                    });
+                    draw.fromTo(lines, { strokeDashoffset: 1 }, { strokeDashoffset: 0, ease: 'none', duration: 0.5, stagger: 0.025 }, 0);
+                    const dots = aside.querySelectorAll('.mandap-sketch .dot');
+                    if (dots.length) {
+                        draw.fromTo(dots, { scale: 0, transformOrigin: '50% 50%' }, { scale: 1, ease: 'none', duration: 0.12, stagger: 0.02 });
+                    }
+                }
+
+                // The numbers card and the doorway rise into place.
+                const panel = aside.querySelector('.numbers, .door');
+                if (panel) {
+                    gsap.fromTo(panel, { y: 28, opacity: 0 }, {
+                        y: 0, opacity: 1, ease: 'none',
+                        scrollTrigger: along(aside, { start: 'left 98%', end: settleBy(aside, 66), scrub: true })
+                    });
+                }
+
+                /* The numbers count up once, the first time they come in.
+
+                   The count is a free-standing tween that the trigger only
+                   starts. Attached to the trigger instead, every ScrollTrigger
+                   refresh (a late image, a resize) rewound it to 0 behind the
+                   scenes and the text was left reading "0". */
+                const figures = aside.querySelectorAll('[data-count]');
+                if (figures.length) {
+                    figures.forEach(function (el) { writeCount(el, 0); });
+                    ScrollTrigger.create(along(aside, {
+                        start: 'left 78%',
+                        once: true,
+                        onEnter: function () {
+                            figures.forEach(function (el) {
+                                const n = { v: 0 };
+                                gsap.to(n, {
+                                    v: Number(el.dataset.count), duration: 1.6, ease: 'power2.out',
+                                    onUpdate: function () { writeCount(el, n.v); }
+                                });
+                            });
+                        }
+                    }));
                 }
             });
+
+            follow(0);
+            section.__slide = slide;              // for the rebuild below
         }, section);
 
         return function () { ctx.revert(); cleanup(); };
@@ -1017,22 +1354,50 @@
         function init() {
             if (teardown) { teardown(); teardown = null; }
             teardown = bentoBuild() || null;
-            if (!first && window.ScrollTrigger) ScrollTrigger.refresh();
+            if (!first && window.ScrollTrigger) {
+                ScrollTrigger.refresh();
+                /* A rebuild while the visitor is in the row (fresh cards from
+                   the database) starts the slide again from the first card,
+                   and the smoothing then glided it all the way back. Jump
+                   straight to where the visitor already is. */
+                const slide = document.querySelector('.ed-bento') && document.querySelector('.ed-bento').__slide;
+                const st = slide && slide.scrollTrigger;
+                if (st) {
+                    const glide = st.getTween && st.getTween();
+                    if (glide) glide.progress(1); else slide.progress(st.progress);
+                }
+            }
             first = false;
         }
         init();
         window.addEventListener('opula:gallery', init);
+
+        /* Whether the row fits on one screen (no slide, no pin) was decided
+           only when it was built; turning a tablet or narrowing the window
+           could leave cards cut off at the edge with no way to reach them. */
+        let resized = 0;
+        window.addEventListener('resize', function () {
+            clearTimeout(resized);
+            resized = setTimeout(function () {
+                const section = document.querySelector('.ed-bento');
+                const track = section && section.querySelector('.bento-grid');
+                if (!track || section.classList.contains('is-static')) return;
+                const cs = getComputedStyle(section);
+                const room = section.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+                const fits = track.scrollWidth - room < 40;
+                if (fits !== section.classList.contains('is-fit')) init();
+            }, 300);
+        });
     })();
 </script>
 
 <script>
     /* Enquiry form.
 
-       There is no server behind this site, so a submit composes a mailto and
-       hands it to whatever mail app the reader uses. That is a real, working
-       path on a static host — it is not a placeholder — but it does depend on
-       them having a mail client set up, which is why the address is also
-       printed beside the form in plain text.
+       There is no server behind this site, so a submit opens WhatsApp (the
+       app on a phone, WhatsApp Web on a computer) with a message to the
+       studio already written from what was typed; the visitor only presses
+       send. The WhatsApp link is also printed beside the form.
 
        To send properly instead, set FORM_ENDPOINT to a POST URL and nothing
        else needs to change. */
@@ -1040,7 +1405,8 @@
         const form = document.getElementById('enquireForm');
         if (!form) return;
         const status = document.getElementById('enquireStatus');
-        const TO = 'hello@opuladecor.com';
+        const WHATSAPP = '919252448685';                 // +91 92524 48685
+        const SHOWN = '+91 92524 48685';
         const FORM_ENDPOINT = '';      // e.g. 'https://formspree.io/f/xxxxxxx'
 
         function say(text, kind) {
@@ -1054,9 +1420,12 @@
             // native ones ignore the page's type and cannot be styled.
             const bad = [];
             const name = form.name_.value.trim();
-            const email = form.email.value.trim();
+            const phone = form.phone.value.trim();
             if (!name) bad.push(form.name_);
-            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) bad.push(form.email);
+            // 10 to 15 digits (so +91 numbers work), and nothing but digits,
+            // spaces, dashes, dots, brackets and a leading +.
+            const digits = phone.replace(/\D/g, '');
+            if (!/^\+?[\d\s().-]+$/.test(phone) || digits.length < 10 || digits.length > 15) bad.push(form.phone);
             return bad;
         }
 
@@ -1072,15 +1441,14 @@
                     input.closest('.field').classList.add('is-bad');
                 });
                 bad[0].focus();
-                say('A name and a working email, and we can take it from there.', 'bad');
+                say('A name and a phone number we can call, and we can take it from there.', 'bad');
                 return;
             }
 
             const v = function (n) { return (form[n] ? form[n].value : '').trim(); };
             const lines = [
                 'Name: ' + v('name_'),
-                'Email: ' + v('email'),
-                'Phone: ' + (v('phone') || '—'),
+                'Phone: ' + v('phone'),
                 'Occasion: ' + v('occasion'),
                 'Date: ' + (v('date') || 'not set'),
                 '',
@@ -1098,17 +1466,21 @@
                     form.reset();
                     say('Thank you — we have it, and we will be in touch.', 'good');
                 }).catch(function () {
-                    say('That did not send. Email ' + TO + ' and we will pick it up.', 'bad');
+                    say('That did not send. Message us on WhatsApp at ' + SHOWN + ' and we will pick it up.', 'bad');
                 });
                 return;
             }
 
-            const subject = 'Consult enquiry — ' + v('occasion') + ' — ' + v('name_');
-            window.location.href = 'mailto:' + TO
-                + '?subject=' + encodeURIComponent(subject)
-                + '&body=' + encodeURIComponent(lines.join('\n'));
+            const url = 'https://wa.me/' + WHATSAPP + '?text='
+                + encodeURIComponent('Consult enquiry from the website\n\n' + lines.join('\n'));
+            // A new tab, so the form stays here; if the browser blocks it, go there.
+            // (Not window.open(url, '_blank', 'noopener'): with 'noopener' it
+            // always returns null, so the site's own tab went to WhatsApp too.)
+            const tab = window.open(url, '_blank');
+            if (tab) tab.opener = null; else window.location.href = url;
 
-            say('Opening your mail app. If nothing happens, write to ' + TO + '.', 'good');
+            say('Opening WhatsApp with your details. Press send there and we will reply soon. '
+                + 'If nothing opened, message us at ' + SHOWN + '.', 'good');
         });
 
         // Clear the warning state as soon as the reader starts fixing it.
@@ -1119,7 +1491,6 @@
     })();
 </script>
 
-<script src="assets/hero-scene.js"></script>
 <script>
     /* Diagnostic only: loads assets/perf-probe.js when the address has
        ?perf=1. Without it nothing happens and nothing extra is downloaded. */

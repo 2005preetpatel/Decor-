@@ -39,7 +39,8 @@
   /* ---- the built-in samples ---------------------------------------------- */
 
   function fromStatic() {
-    const data = key && typeof STORIES !== 'undefined' && STORIES[key];
+    const data = key && typeof STORIES !== 'undefined'
+      && Object.prototype.hasOwnProperty.call(STORIES, key) && STORIES[key];
     if (!data) return null;
     const at = STORY_ORDER.indexOf(key);
     const nextKey = STORY_ORDER[(at + 1) % STORY_ORDER.length];
@@ -117,9 +118,16 @@
     flush();
     return rows.map(function (x) {
       if (!x.row) return x;
+      // Each picture's share of its row, from the ratios actually in it. The
+      // shares add up to 1, so flexbox hands out the whole row: a row whose
+      // ratios summed to less than 1 (a lone portrait, a Big portrait) used to
+      // fill only that fraction of it and sit off-centre. x.sum only sets how
+      // wide the row is (and for a Big photo it is not the ratio).
+      const rsum = x.row.reduce(function (t, f) { return t + f.r; }, 0);
       x.row.forEach(function (f) {
-        const share = f.r / x.sum, cap = Math.min(1, x.sum / ROW_FULL);
-        f.sizes = '(min-width: 1300px) ' + Math.round(1200 * cap * share) + 'px, ' + Math.round(100 * cap * share) + 'vw';
+        const cap = Math.min(1, x.sum / ROW_FULL);
+        f.share = f.r / rsum;
+        f.sizes = '(min-width: 1300px) ' + Math.round(1200 * cap * f.share) + 'px, ' + Math.round(100 * cap * f.share) + 'vw';
       });
       return { row: x.row, width: Math.min(100, Math.round(x.sum / ROW_FULL * 1000) / 10) };
     });
@@ -128,7 +136,7 @@
   function fromProject(p, order) {
     const frames = justify(p.media || [], p.title);
 
-    const credits = [['Décor', 'Opula Decor']];
+    const credits = [['Décor', 'Porwal Tent &amp; Decor']];
     if (p.location) credits.push(['Venue', esc(p.location)]);
     if (p.occasion) credits.push(['Occasion', esc(p.occasion)]);
     (Array.isArray(p.credits) ? p.credits : []).forEach(function (c) {
@@ -151,7 +159,40 @@
       credits: credits,
       frames: frames,
       next: next,
+      category: p.category && p.category.slug ? { slug: String(p.category.slug), name: esc(p.category.name || '') } : null,
     };
+  }
+
+  /* ---- back --------------------------------------------------------------- */
+
+  /* Where "Back" goes: the page the visitor came from on this site (by the
+     browser's own Back, so they land where they were on it), otherwise the
+     ceremony this celebration is filed under, otherwise the home page. */
+  function ceremonyName(slug, data) {
+    const list = typeof CEREMONIES !== 'undefined' && Array.isArray(CEREMONIES) ? CEREMONIES : [];
+    const c = list.filter(function (x) { return x && x.slug === slug; })[0];
+    if (c) return esc(c.name);
+    return data.category && data.category.slug === slug ? data.category.name : '';
+  }
+  function backTo(data) {
+    let ref = null;
+    try { ref = document.referrer ? new URL(document.referrer) : null; } catch (e) { ref = null; }
+    if (ref && ref.origin === location.origin && ref.href !== location.href) {
+      const page = ref.pathname.split('/').pop() || 'index.html';
+      let label = 'Back to home';
+      if (/^gallery(\.html)?$/.test(page)) {
+        const c = new URLSearchParams(ref.search).get('c');
+        label = c ? 'Back to ' + (ceremonyName(c, data) || 'the ceremony') : 'Back to the ceremonies';
+      } else if (/^story(\.html)?$/.test(page)) {
+        label = 'Back';
+      }
+      return { href: esc(ref.href), label: label, history: true };
+    }
+    if (data.category) {
+      return { href: 'gallery.html?c=' + encodeURIComponent(data.category.slug),
+               label: 'Back to ' + (ceremonyName(data.category.slug, data) || data.category.name), history: false };
+    }
+    return { href: 'index.html', label: 'Back to home', history: false };
   }
 
   /* ---- the page ----------------------------------------------------------- */
@@ -167,7 +208,8 @@
          + '<img src="' + f.src + '"'
          + (f.srcset ? ' srcset="' + f.srcset + '" sizes="' + f.sizes + '"' : '')
          + ' width="' + f.w + '" height="' + f.h + '"'
-         + ' loading="lazy" decoding="async" alt="' + f.alt + '">'
+         + ' loading="lazy" decoding="async" alt="' + f.alt + '"'
+         + ' tabindex="0" title="View full screen">'
          + '</figure>';
   }
 
@@ -182,15 +224,21 @@
       + '<p class="story-nav"><a class="story-link" href="index.html#work">'
       + 'Back to the gallery</a></p>'
       + '</section>';
-    document.title = 'Not found — Opula Decor';
+    document.title = 'Not found — Porwal Tent & Decor';
   }
 
   function show(data) {
     if (!data) { notFound(); return; }
 
-    const plain = function (s) { return String(s).replace(/<[^>]*>/g, '').replace(/&amp;/g, '&'); };
+    // Text for the tab title and the description: tags dropped, and every
+    // escape undone (only &amp; was, so "Priya's" showed as Priya&#39;s).
+    const plain = function (s) {
+      return String(s).replace(/<[^>]*>/g, '')
+        .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+        .replace(/&amp;/g, '&');
+    };
     const nameText = data.names.map(plain);
-    document.title = nameText.join(' × ') + ' — Opula Decor';
+    document.title = nameText.join(' × ') + ' — Porwal Tent & Decor';
     const desc = document.querySelector('meta[name="description"]');
     if (desc) {
       desc.setAttribute('content',
@@ -198,6 +246,8 @@
     }
 
     let html = '';
+    const back = backTo(data);
+    const backAttr = ' href="' + back.href + '"' + (back.history ? ' data-history' : '');
 
     // ---- the banner ---------------------------------------------------------
     html += '<section class="story-head">'
@@ -218,7 +268,7 @@
     data.frames.forEach(function (f) {
       if (f.row) {
         html += '<div class="story-row" style="max-width:' + f.width + '%">'
-             +  f.row.map(function (x) { return figure(x, 'story-frame', 'flex:' + x.r.toFixed(3) + ' 1 0%'); }).join('')
+             +  f.row.map(function (x) { return figure(x, 'story-frame', 'flex:' + x.share.toFixed(4) + ' 1 0%'); }).join('')
              +  '</div>';
       } else if (Array.isArray(f)) {
         html += '<div class="story-pair">'
@@ -238,7 +288,9 @@
            +  data.next.names[0] + (data.next.names[1] ? '<em> &amp; </em>' + data.next.names[1] : '')
            +  '<span class="story-next-arrow" aria-hidden="true">&#8594;</span></a>';
     }
-    html += '<p class="story-nav"><a class="story-link" href="index.html#work">'
+    html += '<p class="story-back-row"><a class="story-back-btn story-back"' + backAttr + '>'
+         +  '<span class="story-back-arrow" aria-hidden="true">&#8592;</span>' + back.label + '</a></p>'
+         +  '<p class="story-nav"><a class="story-link" href="index.html#celebrations">'
          +  'All celebrations</a></p>'
          +  '</section>';
 
@@ -248,94 +300,29 @@
 
   /* ---- behaviour ----------------------------------------------------------- */
 
-  /* ---- full-screen viewer --------------------------------------------------
-     Click a photograph to see it large; arrows, keyboard and swipe move
-     between the photographs of this page, Esc closes. Built once, on demand. */
-  function viewer() {
-    let box = null, img, count, at = 0, list = [], opener = null, x0 = null;
-
-    function big(src) {                           // a larger Cloudinary rendition
-      return src.replace(/(\/upload\/[^\/]*,)w_\d+\//, '$1w_2400/');
-    }
-    function show(i) {
-      at = (i + list.length) % list.length;
-      const el = list[at];
-      img.classList.remove('is-in');
-      img.alt = el.alt || '';
-      img.onload = function () { img.classList.add('is-in'); };
-      // The picture already on the page appears at once; the larger rendition
-      // is fetched behind it and swapped in when it has arrived.
-      const here = at, now = el.currentSrc || el.src, hi = big(now);
-      img.src = now;
-      if (hi !== now) {
-        const up = new Image();
-        up.onload = function () { if (at === here) img.src = hi; };
-        up.src = hi;
-      }
-      count.textContent = (at + 1) + ' / ' + list.length;
-    }
-    function key(e) {
-      if (e.key === 'Escape') close();
-      else if (e.key === 'ArrowRight') show(at + 1);
-      else if (e.key === 'ArrowLeft') show(at - 1);
-      else if (e.key === 'Tab') { e.preventDefault(); box.querySelector('.lb-close').focus(); }   // keep focus inside
-    }
-    function close() {
-      if (!box || box.hidden) return;
-      box.hidden = true;
-      document.documentElement.classList.remove('lb-open');
-      document.removeEventListener('keydown', key);
-      if (opener && opener.focus) opener.focus();
-    }
-    function build() {
-      box = document.createElement('div');
-      box.className = 'lb';
-      box.hidden = true;
-      box.setAttribute('role', 'dialog');
-      box.setAttribute('aria-modal', 'true');
-      box.setAttribute('aria-label', 'Photograph viewer');
-      box.innerHTML = '<button class="lb-close" type="button" aria-label="Close">&times;</button>'
-        + '<button class="lb-nav lb-prev" type="button" aria-label="Previous photograph">&#8592;</button>'
-        + '<img class="lb-img" alt="">'
-        + '<button class="lb-nav lb-next" type="button" aria-label="Next photograph">&#8594;</button>'
-        + '<p class="lb-count" aria-live="polite"></p>';
-      img = box.querySelector('.lb-img');
-      count = box.querySelector('.lb-count');
-      box.addEventListener('click', function (e) {
-        if (e.target.closest('.lb-prev')) show(at - 1);
-        else if (e.target.closest('.lb-next')) show(at + 1);
-        else if (e.target !== img) close();          // backdrop or the close button
-      });
-      box.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
-      box.addEventListener('touchend', function (e) {
-        if (x0 == null) return;
-        const dx = e.changedTouches[0].clientX - x0; x0 = null;
-        if (Math.abs(dx) > 50) show(at + (dx < 0 ? 1 : -1));
-      });
-      document.body.appendChild(box);
-    }
-    return function open(el) {
-      if (!box) build();
-      list = [].slice.call(root.querySelectorAll('.story-frame img'));
-      const i = list.indexOf(el);
-      if (i < 0) return;
-      opener = el;
-      box.hidden = false;
-      box.querySelectorAll('.lb-nav').forEach(function (b) { b.hidden = list.length < 2; });
-      document.documentElement.classList.add('lb-open');
-      document.addEventListener('keydown', key);
-      show(i);
-      box.querySelector('.lb-close').focus();
-    };
-  }
-
   function wire() {
     if (!wire.viewerDone) {
       wire.viewerDone = true;
-      const open = viewer();
+      // "Back" to a page on this site uses the browser's own Back, so the
+      // visitor returns to the same place on it (the link is the fallback).
+      root.addEventListener('click', function (e) {
+        const b = e.target.closest && e.target.closest('.story-back[data-history]');
+        if (!b || e.metaKey || e.ctrlKey || e.shiftKey || e.button > 0 || window.history.length < 2) return;
+        e.preventDefault();
+        window.history.back();
+      });
+      // Click a photograph to see it large (assets/viewer.js).
+      const open = window.OpulaViewer(root, '.story-frame img');
       root.addEventListener('click', function (e) {
         const el = e.target.closest && e.target.closest('.story-frame img');
         if (el) open(el);
+      });
+      // Keyboard too: the photographs take focus (tabindex), and closing the
+      // viewer returns focus to the one that opened it.
+      root.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const el = e.target.closest && e.target.closest('.story-frame img');
+        if (el && el === e.target) { e.preventDefault(); open(el); }
       });
     }
     /* ---- the capsule over the footer's ink band ------------------------- */
@@ -419,7 +406,11 @@
   /* ---- start ------------------------------------------------------------------ */
 
   if (cms && cms.configured && key && M) {
-    Promise.all([cms.fetchProject(key), cms.fetchStoryOrder()])
+    // Something on screen while the database answers (it can take seconds).
+    root.innerHTML = '<section class="story-head"><p class="story-eyebrow">Loading&hellip;</p></section>';
+    // The "next" list is a nicety: if only that request fails, the project
+    // must still show (before, the whole page fell back to "not here").
+    Promise.all([cms.fetchProject(key), cms.fetchStoryOrder().catch(function () { return []; })])
       .then(function (r) { show(r[0] ? fromProject(r[0], r[1]) : fromStatic()); })
       .catch(function () { show(fromStatic()); });
   } else {

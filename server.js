@@ -86,16 +86,17 @@ const MIME = {
 };
 
 http.createServer((req, res) => {
-  let urlPath = decodeURIComponent(req.url.split('?')[0]);
+  // A malformed escape (/%E0%A4%A) makes decodeURIComponent throw, and an
+  // uncaught throw here would take the whole server down.
+  let urlPath;
+  try { urlPath = decodeURIComponent(req.url.split('?')[0]); }
+  catch (e) { res.writeHead(400, { 'Content-Type': 'text/plain' }); return res.end('Bad request'); }
+  // A NUL byte (/a%00b) makes fs.stat throw instead of reporting an error,
+  // which took the whole server down.
+  if (urlPath.includes('\0')) { res.writeHead(400, { 'Content-Type': 'text/plain' }); return res.end('Bad request'); }
   if (urlPath === '/') urlPath = '/index.html';
 
   if (urlPath.startsWith('/api/')) return runApi(req, res, urlPath.slice(5));
-  // Server-side and tooling files are not pages. Vercel never serves them
-  // either (see .vercelignore); keep local behaviour the same.
-  if (/^\/(\.env[^/]*|supabase|tools|tests|docs|bulk|api|node_modules|\.git)(\/|$)/.test(urlPath)) {
-    res.writeHead(404, { 'Content-Type': 'text/plain' });
-    return res.end('Not found');
-  }
 
   // path.join collapses "..", so a request for /../../.ssh/id_rsa resolved
   // to a real file outside ROOT and this server would have handed it over.
@@ -105,6 +106,19 @@ http.createServer((req, res) => {
     res.writeHead(403, { 'Content-Type': 'text/plain' });
     res.end('Forbidden');
     return;
+  }
+
+  // Server-side and tooling files are not pages. Vercel never serves them
+  // either (see .vercelignore); keep local behaviour the same. Checked on the
+  // RESOLVED path, so //tests, /./tests and /assets/../tests cannot slip past,
+  // and without regard to case, because the macOS and Windows filesystems
+  // treat /TESTS and /tests as the same folder. Anything starting with a dot
+  // (.env, .git, .claude, …) is never served.
+  const parts = path.relative(ROOT, filePath).split(path.sep);
+  if (parts.some((p) => p.startsWith('.'))
+      || /^(supabase|tools|tests|docs|bulk|api|node_modules|server\.js|package-lock\.json)$/i.test(parts[0])) {
+    res.writeHead(404, { 'Content-Type': 'text/plain' });
+    return res.end('Not found');
   }
 
   fs.stat(filePath, (err, stat) => {
@@ -123,8 +137,9 @@ http.createServer((req, res) => {
     const range = req.headers.range && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
     if (range) {
       let start = range[1] === '' ? size - parseInt(range[2], 10) : parseInt(range[1], 10);
-      let end = range[1] === '' || range[2] === '' ? size - 1 : parseInt(range[2], 10);
-      if (isNaN(start) || isNaN(end) || start > end || start < 0 || end >= size) {
+      // An end past the file means "to the end" (as the standard says), not an error.
+      let end = range[1] === '' || range[2] === '' ? size - 1 : Math.min(parseInt(range[2], 10), size - 1);
+      if (isNaN(start) || isNaN(end) || start > end || start < 0 || start >= size) {
         res.writeHead(416, { 'Content-Range': 'bytes */' + size });
         res.end();
         return;
@@ -140,7 +155,10 @@ http.createServer((req, res) => {
       return;
     }
 
-    res.writeHead(200, { ...configuredHeaders(urlPath), 'Content-Type': type, 'Content-Length': size, 'Accept-Ranges': 'bytes' });
+    // Pages, scripts and styles are always fetched fresh while developing, so
+    // a reload can never run yesterday's script against today's page.
+    const fresh = /^\.(html|js|mjs|css)$/.test(ext) ? { 'Cache-Control': 'no-store' } : {};
+    res.writeHead(200, { ...configuredHeaders(urlPath), ...fresh, 'Content-Type': type, 'Content-Length': size, 'Accept-Ranges': 'bytes' });
     fs.createReadStream(filePath).pipe(res);
   });
 }).listen(PORT, () => {

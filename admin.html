@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Admin — Opula Decor</title>
+<title>Admin — Porwal Tent &amp; Decor</title>
 <!-- Not for search engines or anyone who stumbles on the address. -->
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
@@ -13,7 +13,7 @@
 <body>
 
 <header class="bar">
-    <div class="bar-brand"><strong>Opula Decor</strong><span>Admin</span></div>
+    <div class="bar-brand"><strong>Porwal Tent &amp; Decor</strong><span>Admin</span></div>
     <div class="bar-right">
         <span id="who" class="who"></span>
         <a id="viewsite" class="btn btn-quiet" href="index.html" target="_blank" rel="noopener" hidden>View website</a>
@@ -30,11 +30,14 @@
 <noscript><p class="app">This page needs JavaScript.</p></noscript>
 
 <script src="assets/config.js"></script>
-<!-- Pinned version, with an integrity hash: if the file on the CDN ever
-     changes, the browser refuses to run it. -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"
-        integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o"
-        crossorigin="anonymous"></script>
+<!-- supabase-js 2.45.4, served from this site rather than a CDN: loading it
+     from jsDelivr could leave this page on "Loading…" for many seconds. It is
+     the unmodified file from
+     https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js
+     and the integrity hash still guards it: if the file is ever altered, the
+     browser refuses to run it. -->
+<script src="assets/vendor/supabase-js-2.45.4.js"
+        integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o"></script>
 <script src="assets/admin.js"></script>
 </body>
 </html>

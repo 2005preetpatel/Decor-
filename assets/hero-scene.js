@@ -1261,7 +1261,20 @@
       if (lights) lights.style.opacity = '1';
       const dim = hero.querySelector('.plate-dim');
       if (dim) dim.style.opacity = '0';
-      if (nav) nav.style.opacity = '1';
+      if (nav) nav.classList.add('is-in');
+      // The head script stashed and stripped any incoming #hash and put up a
+      // cream cover; the pinned branch below honours it, so do it here too,
+      // or the reader sits at the top of the page with the hash gone.
+      const want = window.__pendingHash && document.getElementById(window.__pendingHash);
+      if (window.__pendingHash) {
+        const hash = window.__pendingHash;
+        window.__pendingHash = '';
+        if (want) {
+          want.scrollIntoView({ behavior: 'auto', block: 'start' });
+          history.replaceState(null, '', location.pathname + location.search + '#' + hash);
+        }
+        document.documentElement.classList.add('jump-done');
+      }
       return;
     }
 
@@ -1549,7 +1562,7 @@
           trigger: ink,
           // The pill sits ~0.85rem from the top, so it crosses onto the dark
           // band a little before the band reaches the top of the viewport.
-          start: 'top 4rem',
+          start: () => 'top ' + Math.round(4 * parseFloat(getComputedStyle(document.documentElement).fontSize)) + 'px',   // "4rem" would be read as 4px
           end: 'bottom top',
           onToggle: (self) => pill.classList.toggle('on-ink', self.isActive),
           invalidateOnRefresh: true,
@@ -1585,6 +1598,10 @@
     const VEIL_CLEAR = 0.30;
 
     window.heroSafeScrollY = function (el) {
+      // Once the pin has ended, ScrollTrigger leaves the hero translated down
+      // by the pin's length, so its rect reads the END of the pin and the
+      // clamp below sent "Back to top" / "Home" to a blank cream screen.
+      if (el === hero || hero.contains(el)) return Math.round(pinST.start);
       const y = el.getBoundingClientRect().top + window.scrollY;
       // The hero itself, and anything above the pin, must not be pushed.
       if (y < pinST.end) return Math.round(y);
@@ -1604,7 +1621,13 @@
        correction starts late enough not to fight a smooth scroll still in
        flight, and any real input from the reader cancels it — nothing here is
        allowed to yank a page somebody has taken hold of. */
+    let cancelPrevious = null;
     window.heroScrollTo = function (el, smooth) {
+      // A new jump ends the previous one's corrections. Before, clicking
+      // Contact then Gallery left both loops running, and the page bounced
+      // between the two every 250ms for a couple of seconds.
+      if (cancelPrevious) cancelPrevious();
+
       window.scrollTo({
         top: window.heroSafeScrollY(el),
         behavior: smooth ? 'smooth' : 'auto',
@@ -1612,7 +1635,10 @@
 
       let cancelled = false;
       const stop = function () { cancelled = true; };
-      const events = ['wheel', 'touchstart', 'keydown'];
+      cancelPrevious = stop;
+      // pointerdown covers a click or a drag on the scrollbar, which used to
+      // be snapped straight back.
+      const events = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
       events.forEach(function (ev) {
         window.addEventListener(ev, stop, { passive: true });
       });
@@ -1620,8 +1646,13 @@
         events.forEach(function (ev) { window.removeEventListener(ev, stop); });
       };
 
+      let lastY = window.scrollY;
       const correct = function () {
         if (cancelled) return;
+        // A smooth scroll still on its way is not drift: let it land.
+        const y = window.scrollY, moving = Math.abs(y - lastY) > 1;
+        lastY = y;
+        if (smooth && moving) return;
         const want = window.heroSafeScrollY(el);
         if (Math.abs(window.scrollY - want) > 4) {
           window.scrollTo({ top: want, behavior: 'auto' });
@@ -1646,7 +1677,9 @@
         }, 250);
       }, 600);
 
-      if (document.fonts && document.fonts.ready) {
+      // Only while fonts are still arriving. Once they are loaded, ready
+      // resolves at once, and this fired ~70ms in and killed the smooth scroll.
+      if (document.fonts && document.fonts.ready && document.fonts.status !== 'loaded') {
         document.fonts.ready.then(function () { setTimeout(correct, 60); });
       }
       window.addEventListener('load', function () { setTimeout(correct, 80); }, { once: true });
@@ -1661,7 +1694,7 @@
       const el = document.getElementById(pending);
       if (el) {
         window.heroScrollTo(el, false);
-        history.replaceState(null, '', location.pathname + '#' + pending);
+        history.replaceState(null, '', location.pathname + location.search + '#' + pending);
       }
 
       /* Do not uncover yet.

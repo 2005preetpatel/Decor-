@@ -148,7 +148,9 @@ Open `http://localhost:5176/admin.html`, sign in, create a category/project, upl
    Content-Security-Policy on `/admin.html`).
 6. If you change an environment variable later, **redeploy** for it to take effect.
 7. Add your own domain under *Settings → Domains*. In Supabase *Authentication → URL Configuration*,
-   set the *Site URL* to the live address.
+   set the *Site URL* to the live address, and under *Redirect URLs* add
+   `https://your-site/admin.html` and `http://localhost:5176/admin.html`. These are the pages a
+   "Forgot your password?" email may send someone back to; without them the link lands on the home page.
 8. Visit `https://your-site/admin.html`, sign in, and publish something to confirm the whole chain.
 
 `vercel.json` / `.vercelignore` keep working files (`tools`, `tests`, `supabase`, `docs`) out of a
@@ -185,6 +187,39 @@ One project → up to three appearances. You decide with a category, a *Featured
 5. Set *Status* to **Published** → **Save changes**. It is live within seconds.
 6. **Unpublish** hides it again without deleting anything. **Delete** removes the project *and* its files
    from Cloudinary (it asks first).
+
+Once signed in, the admin stays signed in on that browser until they press **Sign out**.
+
+**The home page film** (the film in the arch) is changed under the **Home film** tab: upload a horizontal
+film for computers and, optionally, a vertical one for phones (without it, phones show the computer film in the
+arch). The site plays them exactly as uploaded, at full quality, with their own sound, and shows the two lines of
+words set there. **Go back to the built-in film** removes them (from Cloudinary too). They are kept as a hidden
+project with the address `home-film`, which is never listed under Projects and cannot be used by another project.
+Cloudinary's free plan takes videos up to 100 MB and about 25 GB of viewing a month in all.
+
+### Forgot the admin email or password
+
+- **Which email?** The website does not store it. Sign in at **supabase.com/dashboard**, open the
+  project, and look under **Authentication → Users**: every account that can sign in is listed there.
+- **The sign-in page says "Cannot reach the website's database right now"**: no password can work
+  until the database is back. The free Supabase project is probably paused (see *Free plan: pausing*
+  above): open it in the dashboard and press **Restore** (it takes a few minutes).
+- **Forgot the password:** press **Forgot your password?** on the sign-in page and enter the email.
+  Supabase emails a link; opening it shows *Choose a new password*, and saving it goes straight into the
+  dashboard. This needs the *Redirect URLs* from step 5.7 above. Supabase's built-in email service
+  only sends to people in your Supabase organisation (and only a few emails an hour); to email any
+  address, set up your own email sender under **Authentication → Emails → SMTP Settings**.
+- **No email arriving? Set a password by hand.** In the dashboard's **SQL Editor** run (with the real
+  email, and the new password in place of the placeholder):
+  ```sql
+  update auth.users
+     set encrypted_password = crypt('NEW-PASSWORD-HERE', gen_salt('bf'))
+   where email = 'client@example.com';
+  ```
+  Then sign in with it. Delete the query afterwards so the password is not left in the editor's history.
+- **A new admin:** **Authentication → Users → Add user** (or *Invite user*, which emails them a link
+  to choose their own password on the sign-in page), then run step 1.5's `insert into public.admins …`
+  with their email.
 
 ---
 
@@ -290,7 +325,9 @@ sign in, upload one photo and one video, publish, and look at the public site on
 |---|---|
 | Site still shows sample photos | `assets/config.js` empty; nothing published with a cover; or a failing request (see the console) |
 | "Not set up yet" on `/admin.html` | `assets/config.js` not filled in |
-| "That email or password is not right" | wrong password, or the user was not created/confirmed in Supabase |
+| "That email or password is not right" | wrong password, or the user was not created/confirmed in Supabase (see *Forgot the admin email or password*) |
+| "Cannot reach the website's database right now" | no internet, or the Supabase project is paused: **Restore** it in the dashboard |
+| A "Forgot your password?" link opens the home page | `admin.html` is missing from *Redirect URLs* (step 5.7) |
 | "This account is not set up as an admin" | step 1.5 (the `insert into public.admins …`) was not run for that email |
 | Upload says *Server is not configured* | one of the five environment variables is missing on Vercel (then redeploy) |
 | Upload says *Too large* | over the limit in `config.js`; raise it only on a paid Cloudinary plan |

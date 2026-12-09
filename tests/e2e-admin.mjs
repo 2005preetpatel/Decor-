@@ -41,7 +41,19 @@ const server = spawn('node', ['server.js'], {
     DEV_CSP_CONNECT: mock.url,        // lets the fake backend through the real policy; nothing else is relaxed
   },
 });
+// If the run throws part-way, the server would otherwise outlive it and keep
+// port 5188 — and the next run would silently talk to that stale server, whose
+// security policy still names the previous run's mock backend, so every
+// sign-in fails with "Failed to fetch".
+process.on('exit', () => { try { server.kill(); } catch (e) { /* already gone */ } });
+let portTaken = false;
+server.on('exit', (code) => { if (code) portTaken = true; });
 for (let i = 0; i < 40; i++) { try { if ((await fetch(SITE + '/admin.html')).ok) break; } catch (e) { /* starting */ } await sleep(250); }
+await sleep(300);
+if (portTaken || server.exitCode !== null) {
+  console.error(`Port ${PORT} is already in use (a leftover server from an earlier run?). Stop it and run again.`);
+  process.exit(1);
+}
 
 // ---- files to upload -------------------------------------------------------
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'adm-'));
@@ -52,6 +64,7 @@ const files = {
   a: f('photo-a.jpg', photo), b: f('photo-b.png', photo), c: f('photo-c.jpg', photo),
   clip: f('clip.mp4', 6 * MB), huge: f('huge-film.mp4', 45 * MB),
   exe: f('virus.exe', 1000), big: f('toobig.jpg', 11 * MB), empty: f('empty.jpg', 0), flaky: f('flaky.jpg', photo),
+  cover: f('z cover.jpg', photo),
 };
 
 const page = await launch({ width: 1280, height: 900 });
@@ -80,7 +93,8 @@ const homeHead = await fetch(SITE + '/');
 check('the public site is NOT given that policy (it would break the pinned hero)', !homeHead.headers.get('content-security-policy') && homeHead.headers.get('x-content-type-options') === 'nosniff');
 
 /* ================================================================ sign-in === */
-await page.goto(SITE + '/admin.html', 3500);
+await page.goto(SITE + '/admin.html', 1000);
+await waitFor(() => exists('#em'), 10000, 'the sign-in form').catch(() => { /* reported just below */ });
 check('the admin page shows a sign-in form, nothing else', await exists('#em') && await exists('#pw') && !(await exists('.plist')));
 
 await setv('#em', 'admin@example.com'); await setv('#pw', 'wrong password');
@@ -88,6 +102,49 @@ await click('button[type=submit]');
 await waitFor(async () => /not right/.test(await text('.login .err') || ''), 5000, 'wrong-password message');
 check('a wrong password is refused with a plain message', true);
 check('…and nothing else is revealed', !(await exists('.plist')));
+
+/* The database cannot be reached (a paused Supabase project): say that, not
+   "wrong password", and keep what was typed. */
+mock.authDown = true;
+await setv('#em', 'admin@example.com'); await setv('#pw', 'correct horse');
+await click('button[type=submit]');
+await waitFor(async () => /Cannot reach the website/.test(await text('.login .err') || ''), 9000, 'database-down message');
+check('when the database cannot be reached, it says so (not "wrong password")', !/not right/.test(await text('.login .err')));
+check('…and keeps the typed password', await page.eval(`document.getElementById('pw').value`) === 'correct horse');
+mock.authDown = false;
+
+/* Forgot the password: an emailed link to choose a new one. */
+await click('#forgot');
+await waitFor(() => exists('#fem'), 3000, 'forgot form');
+check('"Forgot your password?" opens a form with the email already filled in', await page.eval(`document.getElementById('fem').value`) === 'admin@example.com');
+await click('button[type=submit]');
+await waitFor(async () => /^Sent\./.test(await text('.login .err') || ''), 5000, 'link sent');
+check('…it asks Supabase to email a link that comes back to this page', mock.recoveries.length === 1 && mock.recoveries[0].email === 'admin@example.com' && /\/admin\.html$/.test(mock.recoveries[0].redirectTo || ''), mock.recoveries);
+await setv('#fem', 'nobody@example.com'); await click('button[type=submit]');
+await waitFor(async () => /nobody@example\.com is an admin account/.test(await text('.login .err') || ''), 5000, 'same reply');
+check('…and gives the same reply for an email that is not an admin (nothing to learn from it)', true);
+await click('button', 'Back to sign in');
+await waitFor(() => exists('#pw'), 3000, 'back to sign-in');
+
+await page.goto('about:blank', 200);   // the link arrives from Supabase's site: a fresh page load, not a jump within this one
+await page.goto(SITE + '/admin.html' + mock.recoveryHash('admin@example.com'), 2000);
+await waitFor(() => exists('#np1'), 6000, 'new-password form');
+check('the emailed link opens "Choose a new password"', /Choose a new password/.test(await text('.login h1')));
+check('…and the sign-in in the link is wiped from the address bar', await page.eval(`location.hash`) === '');
+await setv('#np1', 'short'); await setv('#np2', 'short'); await click('button[type=submit]');
+check('a too-short new password is refused', /at least 8/.test(await text('.login .err')));
+await setv('#np1', 'a brand new phrase'); await setv('#np2', 'a different phrase'); await click('button[type=submit]');
+check('two different passwords are refused', /not the same/.test(await text('.login .err')));
+await setv('#np2', 'a brand new phrase'); await click('button[type=submit]');
+await waitFor(() => exists('.tabs'), 6000, 'dashboard after choosing a new password');
+check('saving the new password changes it and goes straight into the dashboard', mock.passwordOf('admin@example.com') === 'a brand new phrase');
+await click('#signout');
+await waitFor(() => exists('#em'), 4000, 'signed out');
+await page.goto('about:blank', 200);
+await page.goto(SITE + '/admin.html#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired', 2000);
+await waitFor(() => exists('#em'), 6000, 'sign-in after an expired link');
+check('an expired link says so plainly', /expired or was already used/.test(await text('.login .err')));
+mock.users.get('admin@example.com').password = 'correct horse';   // back to the password the rest of this file uses
 
 await setv('#em', 'visitor@example.com'); await setv('#pw', 'visitor-pass');
 await click('button[type=submit]');
@@ -150,8 +207,8 @@ await page.eval(`document.querySelectorAll('.mcard')[2].querySelector('[aria-lab
 await waitFor(() => db.projects[0].cover_media_id === db.media.filter((m) => m.project_id === project.id).sort((a, b) => a.sort_order - b.sort_order)[2].id, 4000, 'cover change');
 check('choosing a cover saves it', true);
 
-// layout + alt text on the first card (an image)
-await page.eval(`(() => { const c = document.querySelector('.mcard'); const s = c.querySelector('select'); s.value = 'half'; s.dispatchEvent(new Event('change', { bubbles: true })); const i = c.querySelector('input[type=text]'); i.value = 'The mandap at dusk'; i.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+// layout + alt text on the first photo's card (files keep their names' order, so the videos come first)
+await page.eval(`(() => { const c = [...document.querySelectorAll('.mcard')].find((x) => x.querySelector('select')); const s = c.querySelector('select'); s.value = 'half'; s.dispatchEvent(new Event('change', { bubbles: true })); const i = c.querySelector('input[type=text]'); i.value = 'The mandap at dusk'; i.dispatchEvent(new Event('change', { bubbles: true })); })()`);
 await waitFor(() => db.media.some((m) => m.layout === 'half' && m.alt === 'The mandap at dusk'), 4000, 'layout + alt');
 check('layout and a description are saved', true);
 
@@ -219,22 +276,26 @@ mock.deleted.length = 0;
 const p2 = db.projects[0];
 await click('.prow .btn', 'Edit');
 await waitFor(() => exists('.drop'), 4000);
-await page.setFiles('input[type=file]', [files.a, files.c]);
-await waitFor(async () => (await page.eval(`document.querySelectorAll('.mcard').length`)) === 2, 15000, 'two files in project 2');
+await page.setFiles('input[type=file]', [files.a, files.b, files.c]);
+await waitFor(async () => (await page.eval(`document.querySelectorAll('.mcard').length`)) === 3, 15000, 'three files in project 2');
+// The row goes first, then the file: a failed delete never leaves a broken
+// picture on the live site; a file Cloudinary keeps is only reported.
 mock.failDelete = true;
 await page.eval(`document.querySelectorAll('.mcard')[0].querySelector('[aria-label="Delete this file"]').click()`);
 await waitFor(() => exists('.modal'), 3000); await confirmModal();
-await waitFor(async () => /could not remove it from storage/i.test(await text('.modal h3') || ''), 6000, 'storage-failure prompt');
-check('if Cloudinary will not delete, you are asked before the row is removed', db.media.filter((m) => m.project_id === p2.id).length === 2);
-await page.eval(`document.querySelector('.modal .btn-quiet').click()`);   // keep it
-await sleep(300);
-check('choosing to keep it leaves everything as it was', db.media.filter((m) => m.project_id === p2.id).length === 2);
+await waitFor(() => db.media.filter((m) => m.project_id === p2.id).length === 2, 6000, 'row removed though storage failed');
+await waitFor(async () => /could not be removed from storage/i.test(await text('#toasts') || ''), 4000, 'storage-failure warning');
+check('if Cloudinary will not delete, the photo still leaves the website and a warning says the file stayed in storage',
+  /could not be removed from storage/i.test(await text('#toasts') || ''));
+check('the cover moves to a remaining file when the cover is deleted', db.projects[0].cover_media_id === db.media.find((m) => m.project_id === p2.id).id);
 mock.failDelete = false;
+mock.deleted.length = 0;
 await page.eval(`document.querySelectorAll('.mcard')[0].querySelector('[aria-label="Delete this file"]').click()`);
 await waitFor(() => exists('.modal'), 3000); await confirmModal();
 await waitFor(() => db.media.filter((m) => m.project_id === p2.id).length === 1, 6000, 'single delete');
+await waitFor(() => mock.deleted.length >= 1, 4000, 'file removed from Cloudinary');
 check('deleting one file removes it from Cloudinary and the database', mock.deleted.length >= 1);
-check('the cover moves to the remaining file when the cover is deleted', db.projects[0].cover_media_id === db.media.find((m) => m.project_id === p2.id).id);
+check('the cover moves to the remaining file again', db.projects[0].cover_media_id === db.media.find((m) => m.project_id === p2.id).id);
 
 /* ============================================================== categories === */
 await click('button', '← All projects');
@@ -245,6 +306,110 @@ await setv('.crow:last-child input', 'Haldi & Mehndi');
 await click('.crow:last-child .btn', 'Add category');
 await waitFor(() => db.categories.some((c) => c.slug === 'haldi-and-mehndi'), 4000, 'new category');
 check('a category can be added', true);
+
+/* ================================================================ home film === */
+await click('.tab', 'Home film');
+await waitFor(async () => /Now showing: the built-in/.test(await text('.film-now') || ''), 6000, 'home film tab');
+check('Home film: shows the built-in film until one is uploaded; the phone slot waits for a computer film',
+  await page.eval(`(() => { const b = document.querySelector('.film-slot.is-tall .btn-gold'); return !!b && b.disabled; })()`));
+const filmProj = () => db.projects.find((p) => p.slug === 'home-film');
+const filmMedia = () => (filmProj() ? db.media.filter((m) => m.project_id === filmProj().id) : []);
+await page.setFiles('input[aria-label="Choose the computer film"]', [files.clip]);
+await waitFor(async () => /Now showing: your film/.test(await text('.film-now') || ''), 20000, 'film uploaded');
+check('…a computer film is saved as the published home film, in its own folder', !!filmProj() && filmProj().status === 'published'
+  && filmMedia().length === 1 && filmMedia()[0].layout === 'wide' && mock.uploads.some((u) => u.folder === 'opula/home-film'), [filmProj(), filmMedia()]);
+await page.setFiles('input[aria-label="Choose the phone film"]', [files.clip]);
+await waitFor(() => filmMedia().length === 2, 20000, 'phone film');
+check('…a phone film is saved beside it', filmMedia().some((m) => m.layout === 'tall'), filmMedia());
+const oldWide = filmMedia().find((m) => m.layout === 'wide');
+await page.setFiles('input[aria-label="Choose the computer film"]', [files.clip]);
+await waitFor(() => filmMedia().length === 2 && !filmMedia().some((m) => m.id === oldWide.id), 20000, 'computer film replaced');
+check('…replacing the computer film removes the old one, from the database and from Cloudinary', mock.deleted.some((d) => d.includes(oldWide.public_id)), mock.deleted);
+await waitFor(() => exists('#fl-name'), 4000, 'words form');
+await setv('#fl-name', 'A Haldi'); await setv('#fl-cap', 'A haldi, start to finish');
+await click('button', 'Save words');
+await waitFor(() => filmProj().occasion === 'A Haldi', 5000, 'words saved');
+check('…the words beside the film are saved', filmProj().description === 'A haldi, start to finish', filmProj());
+await click('.tab', 'Projects');
+await waitFor(() => exists('.plist'), 4000, 'projects list');
+check('…and the home film is not listed under Projects', !/Home page film/.test(await text('.plist')));
+
+// The home page plays it: the file as uploaded, its own sound, its words, no zoom.
+await page.goto(SITE + '/', 2500);
+const wideRow = filmMedia().find((m) => m.layout === 'wide');
+await waitFor(async () => (await page.eval(`document.querySelector('.film-video').dataset.wide`)) === wideRow.url, 12000, 'home page film').catch(() => { /* reported below */ });
+const onHome = await page.eval(`(() => { const v = document.querySelector('.film-video'); return { wide: v.dataset.wide, tall: v.dataset.tall, sound: v.dataset.wideSound,
+  eyebrow: document.querySelector('.film-eyebrow').textContent.trim(), caption: document.querySelector('.film-caption span').textContent.trim(),
+  stamped: document.querySelector('.ed-film').classList.contains('is-stamped') }; })()`);
+check('the home page plays the uploaded film as uploaded, with its own sound and words', onHome.wide === wideRow.url && !!onHome.tall
+  && /\.m4a$/.test(onHome.sound) && onHome.sound.includes(wideRow.public_id) && onHome.eyebrow === 'The Film · A Haldi'
+  && onHome.caption === 'A haldi, start to finish' && onHome.stamped === false, onHome);
+
+// Back to the built-in film.
+await page.goto(SITE + '/admin.html', 1500);
+await waitFor(() => exists('.tabs'), 8000, 'dashboard again');
+await click('.tab', 'Home film');
+await waitFor(() => exists('.film-reset button'), 6000, 'reset button');
+const filmFiles = filmMedia().map((m) => m.public_id);
+await click('.film-reset button');
+await waitFor(() => exists('.modal'), 3000, 'confirm'); await confirmModal();
+await waitFor(() => !filmProj(), 6000, 'film reset');
+check('going back to the built-in film removes the films (database and Cloudinary) and the hidden project',
+  !filmProj() && filmFiles.length === 2 && filmFiles.every((id) => mock.deleted.some((d) => d.includes(id))), mock.deleted);
+await waitFor(async () => /Now showing: the built-in/.test(await text('.film-now') || ''), 4000, 'built-in again');
+await click('.tab', 'Projects');
+await waitFor(() => exists('.plist'), 4000, 'projects list');
+
+/* ====================================================== real celebrations === */
+await click('.tab', 'Real Celebrations');
+await waitFor(() => exists('.story-slots'), 4000, 'Real Celebrations tab');
+check('the Real Celebrations tab shows the home row: three sample places while there are none',
+  await page.eval(`document.querySelectorAll('.story-slot.is-empty').length`) === 3 && /No celebrations yet/.test(await text('.plist')));
+await click('button', '+ New celebration');
+await waitFor(() => exists('#f-title'), 3000, 'celebration form');
+check('a celebration has the shorter form: no category, order, story or featured boxes',
+  await text('h1') === 'New celebration' && await page.eval(`!document.getElementById('f-cat') && !document.getElementById('f-order') && !document.getElementById('f-story') && !document.getElementById('f-feat') && !!document.getElementById('f-loc')`));
+await setv('#f-title', 'Marigold Evening'); await setv('#f-loc', 'Padmavat Resort');
+await click('button', 'Create celebration');
+await waitFor(() => exists('.drop'), 5000, 'upload area for the celebration');
+const cel = db.projects.find((p) => p.slug === 'marigold-evening');
+check('it is saved as a celebration with no category (so it never takes a crafts card), as a draft',
+  !!cel && cel.is_story === true && cel.category_id == null && cel.status === 'draft', cel);
+await page.setFiles('input[type=file]', [files.cover, files.c, files.a]);
+await waitFor(async () => (await page.eval(`document.querySelectorAll('.mcard').length`)) === 3, 15000, 'three celebration files');
+const celRows = db.media.filter((m) => m.project_id === cel.id).sort((a, b) => a.sort_order - b.sort_order);
+check('files keep the order of their names, whatever order they finish in', celRows.map((m) => m.public_id.split('/').pop()).join() === 'photo-a,photo-c,z_cover'
+  || celRows.map((m) => m.public_id).every((id, i) => id.includes(['photo-a', 'photo-c', 'cover'][i])), celRows.map((m) => m.public_id));
+check('a photo with "cover" in its name becomes the cover', db.projects.find((p) => p.id === cel.id).cover_media_id === celRows[2].id);
+await pickOption('#f-status', 'Published (live on the website)');
+await click('button', 'Save changes');
+await waitFor(() => db.projects.find((p) => p.id === cel.id).status === 'published', 5000, 'celebration published');
+check('publishing a celebration does not ask for a category', !(await exists('.modal')));
+await click('button', '← Real Celebrations');
+await waitFor(() => exists('.story-slots'), 4000, 'back to the tab');
+check('…its card takes the first place in the row, with the home page caption',
+  await page.eval(`document.querySelectorAll('.story-slot.is-empty').length`) === 2 && /Marigold Evening\s+\/\/\s+Padmavat Resort/.test(await text('.story-slot .story-cap')),
+  await page.eval(`[...document.querySelectorAll('.story-slot')].map((s) => s.className + ': ' + s.textContent)`));
+// A second one, then reorder.
+await click('button', '+ New celebration');
+await waitFor(() => exists('#f-title'), 3000);
+await setv('#f-title', 'Aanya & Dev');
+await click('button', 'Create celebration');
+await waitFor(() => db.projects.some((p) => p.slug === 'aanya-and-dev'), 4000, 'second celebration');
+await click('button', '← Real Celebrations');
+await waitFor(async () => (await page.eval(`document.querySelectorAll('.prow').length`)) === 2, 4000, 'two celebrations listed');
+check('the newest is listed first, as on the home page', /Aanya/.test(await text('.prow .ptitle')));
+await page.eval(`document.querySelector('.prow [aria-label="Move down"]').click()`);
+await waitFor(async () => /Marigold/.test(await text('.prow .ptitle') || ''), 4000, 'reordered');
+const order = db.projects.filter((p) => p.is_story).sort((a, b) => a.sort_order - b.sort_order).map((p) => p.slug);
+check('the arrows reorder them, saved in the database', order.join() === 'marigold-evening,aanya-and-dev', order);
+await page.shot(OUT + '/e2e-admin-celebrations.jpg', fs);
+// The home page shows it in the Real Celebrations row.
+await page.goto(SITE + '/', 2500);
+await waitFor(async () => /Marigold/i.test(await text('.ed-stories .ed-three') || ''), 10000, 'home row').catch(() => { /* reported below */ });
+check('the home page shows the published celebration first in Real Celebrations', /Marigold/i.test(await page.eval(`document.querySelector('.ed-stories .ed-three > *').textContent`)));
+await page.goto(SITE + '/admin.html', 1500);
+await waitFor(() => exists('.tabs'), 8000, 'dashboard after the home page');
 
 /* ================================================================= sign out === */
 await click('#signout');

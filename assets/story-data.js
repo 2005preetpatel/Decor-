@@ -52,7 +52,7 @@ const STORIES = {
     names: ['Aanya', 'Dev'],
     place: 'Udaipur',
     credits: [
-      ['Décor', 'Opula Decor'],
+      ['Décor', 'Porwal Tent &amp; Decor'],
       ['Venue', 'Udaipur'],
       ['Occasion', 'Wedding &amp; Reception'],
     ],
@@ -72,7 +72,7 @@ const STORIES = {
     names: ['Ishita', 'Rohan'],
     place: 'Jaipur',
     credits: [
-      ['Décor', 'Opula Decor'],
+      ['Décor', 'Porwal Tent &amp; Decor'],
       ['Venue', 'Jaipur'],
       ['Occasion', 'Wedding'],
     ],
@@ -92,7 +92,7 @@ const STORIES = {
     names: ['Meera', 'Arjun'],
     place: 'Goa',
     credits: [
-      ['Décor', 'Opula Decor'],
+      ['Décor', 'Porwal Tent &amp; Decor'],
       ['Venue', 'Goa'],
       ['Occasion', 'Wedding &amp; Sangeet'],
     ],

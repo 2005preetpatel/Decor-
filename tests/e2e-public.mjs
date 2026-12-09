@@ -57,14 +57,17 @@ const configJs = `window.OPULA_CONFIG = { supabaseUrl: '${mock.url}', supabaseAn
 await page.replace('assets/config.js', configJs);
 
 /* ------------------------------------------------------------------ home -- */
-await page.goto(SITE + '/', 4500);
+await page.goto(SITE + '/', 1500);
+// GSAP comes from a CDN; a fixed wait failed whenever it was slow to arrive.
+await until(page, "!!window.ScrollTrigger && !document.documentElement.classList.contains('cms-wait')", 20000);
+await sleep(1500);
 const home = await page.eval(`(() => {
   const slides = [...document.querySelectorAll('#edReel .ed-slide')];
   const cards = [...document.querySelectorAll('.ed-bento .bento-card')];
   const stories = [...document.querySelectorAll('.ed-stories .ed-three figure')];
   return {
     waiting: document.documentElement.classList.contains('cms-wait'),
-    slides: slides.length, firstOn: slides[0] && slides[0].classList.contains('is-on'),
+    slides: slides.length, reelHidden: document.querySelector('.ed-reel').hidden,
     cards: cards.length, names: cards.map(c => c.querySelector('.bento-name').textContent),
     index: cards.map(c => c.querySelector('.bento-index').textContent).join(','),
     videoCards: cards.filter(c => c.querySelector('video')).length,
@@ -73,12 +76,14 @@ const home = await page.eval(`(() => {
     pinned: ScrollTrigger.getAll().some(s => s.pin && s.trigger && s.trigger.classList.contains('ed-bento')),
     html: document.body.innerHTML.includes('Secret draft'),
     xss: window.__xss || 0,
-    sampleStillThere: document.body.innerHTML.includes('images.unsplash.com/photo-1587271407850'),
+    // Only the sections real content replaces: the navbar's Ceremonies menu
+    // shows assets/gallery-data.js thumbnails, which are not database content.
+    sampleStillThere: ['#edReel', '.ed-bento', '.ed-stories'].some((sel) => (document.querySelector(sel)?.innerHTML || '').includes('images.unsplash.com/photo-1587271407850')),
   };
 })()`);
 
 check('page is released (not stuck hidden)', home.waiting === false, home);
-check('reel shows the featured projects only', home.slides === 3 && home.firstOn, home);
+check('slideshow: one slide per ceremony; with samples off and nothing filed under a ceremony, it is left out', home.slides === 0 && home.reelHidden === true, home);
 check('bento: one card per category, in category order', home.cards === 9 && home.names[0] === 'Mandap & Stage' && home.names[8] === 'Bouquets', home.names);
 check('bento: numbered 01..09', home.index === '01,02,03,04,05,06,07,08,09', home.index);
 check('bento: a video cover renders as a video card', home.videoCards === 1, home.videoCards);
@@ -102,7 +107,7 @@ await page.scrollTo(0, 800);
 const reelTop = await page.eval(`document.querySelector('.ed-reel').getBoundingClientRect().top + scrollY - 100`);
 await page.scrollTo(reelTop, 800);
 const reel0 = await page.eval(`(() => { const v = document.querySelector('#edReel video'); return { hasVideo: !!v, playing: v ? !v.paused : null }; })()`);
-check('reel: still images only here (3 featured are photos)', reel0.hasVideo === false, reel0);
+check('reel: no video slides', reel0.hasVideo === false, reel0);
 
 check('no JavaScript errors on the home page', page.logs.filter((l) => l.startsWith('EXCEPTION')).length === 0, page.logs);
 
@@ -132,6 +137,20 @@ await page.goto(SITE + '/story.html?s=xss', 2500);
 const xss2 = await page.eval(`({ x: window.__xss || 0, h1: document.querySelector('.story-title').textContent })`);
 check('story page escapes titles and locations', xss2.x === 0 && /<img/.test(xss2.h1), xss2);
 
+// a ceremony page: its first photo in the arch, the rest in staggered
+// columns, with the invitation card among them
+await page.goto(SITE + '/gallery.html?c=mandap-stage', 3500);   // two projects: 7 photos
+const cer = await page.eval(`(() => ({
+  lead: !!document.querySelector('.gal-intro-media .gal-lead img'),
+  count: (document.querySelector('.gal-count') || {}).textContent,
+  cols: (document.querySelector('.gal-wall') || {}).dataset ? document.querySelector('.gal-wall').dataset.cols : null,
+  colEls: document.querySelectorAll('.gal-wall .gal-col').length,
+  photos: document.querySelectorAll('.gal-wall .gal-photo').length,
+  cta: !!document.querySelector('.gal-wall .gal-cta a[href="index.html#contact"]'),
+  noOverflow: document.documentElement.scrollWidth <= innerWidth,
+}))()`);
+check('ceremony page: the first photo stands in the arch, the rest in three staggered columns with the invitation', cer.lead && /^07 photographs/.test(cer.count || '') && cer.cols === '3' && cer.colEls === 3 && cer.photos === 6 && cer.cta && cer.noOverflow, cer);
+
 // the sample stories still open when the database does not know the slug
 await page.goto(SITE + '/story.html?s=ishita-rohan', 2500);
 const fallbackStory = await page.eval(`document.querySelector('.story-title').textContent`);
@@ -147,28 +166,42 @@ db.media = db.media.filter((m) => kept.has(m.project_id));
 const aanyaP = db.projects.find((p) => p.slug === 'aanya-dev');
 aanyaP.cover_media_id = db.media.find((m) => m.project_id === aanyaP.id && m.type === 'video').id;
 db.projects.forEach((p) => { p.featured = p.slug === 'aanya-dev'; });
+// A category that is also a ceremony: its photos become the Haldi slide.
+db.categories.push({ id: crypto.randomUUID(), slug: 'haldi', name: 'Haldi', sort_order: 100, created_at: new Date().toISOString() });
+addProject('sharma-haldi', 'Sharma Haldi', { cat: 'haldi' });
 const haveVideoFile = fs.existsSync(new URL('../videos/palace-archway.mp4', import.meta.url));
 
-await page.goto(SITE + '/', 5000);
+await page.goto(SITE + '/', 1500);
+// The hero's pin is built late (after the page and its images have loaded);
+// a fixed wait sometimes looked before it existed and found nothing pinned.
+await until(page, "!!window.heroSafeScrollY && !document.documentElement.classList.contains('cms-wait')", 25000);
+await sleep(1500);
 const few = await page.eval(`(() => ({
   slides: [...document.querySelectorAll('#edReel .ed-slide')].map(s => s.tagName),
+  ceremonies: [...document.querySelectorAll('#edReel .ed-slide')].map(s => s.dataset.ceremony + (s.hasAttribute('data-real') ? ':real' : '')),
+  cap: (() => { const c = document.querySelector('.ed-reel-cap'); return c && !c.hidden ? c.getAttribute('href') + ' ' + c.querySelector('.ed-reel-name').textContent : ''; })(),
   arrowsHidden: [...document.querySelectorAll('.ed-reel .ed-arrow')].every(a => a.hidden),
   playing: (() => { const v = document.querySelector('#edReel video'); return v ? !v.paused && v.currentTime > 0 : null; })(),
   cards: document.querySelectorAll('.ed-bento .bento-card').length,
+  cardNames: [...document.querySelectorAll('.ed-bento .bento-name')].map(n => n.textContent),
   fit: document.querySelector('.ed-bento').classList.contains('is-fit'),
   pinned: ScrollTrigger.getAll().filter(s => s.pin).map(s => s.trigger && s.trigger.className),
   bentoLeft: Math.round(document.querySelector('.bento-card').getBoundingClientRect().left),
   capOpacity: getComputedStyle(document.querySelector('.bento-cap')).opacity,
   noOverflow: document.documentElement.scrollWidth <= innerWidth,
 }))()`);
-check('reel with one featured video: one slide, shown as a still photo (not a video), arrows hidden', few.slides.length === 1 && few.slides[0] === 'IMG' && few.arrowsHidden, few);
-check('two categories: two cards, shown as a fitted row', few.cards === 2 && few.fit === true, few);
-check('…and the old pinned row was torn down (only the hero still pins)', few.pinned.length === 1 && /cinema-hero/.test(few.pinned[0]), few.pinned);
+check('slideshow (samples off): only the ceremony with real photos, as a photo, arrows hidden', few.slides.length === 1 && few.slides[0] === 'IMG' && few.ceremonies[0] === 'haldi:real' && few.arrowsHidden, few);
+check('…its caption names the ceremony and links to its page', few.cap === 'gallery.html?c=haldi Haldi', few.cap);
+check('two craft categories: two cards, shown as a fitted row', few.cards === 2 && few.fit === true, few);
+check('…and the Haldi category (a ceremony) gets no card in the crafts row', !few.cardNames.includes('Haldi'), few.cardNames);
+// The film section pins by design; the gallery row must not.
+check('…and the old pinned row was torn down (the gallery row no longer pins)', !few.pinned.some((c) => /ed-bento/.test(c)) && few.pinned.some((c) => /ed-film/.test(c)), few.pinned);
 check('…cards are settled (caption visible) and nothing overflows sideways', few.capOpacity === '1' && few.noOverflow, few);
 
 /* ---------- showDemoContent ON: real content first, samples fill the rest ---- */
 // Same database as just above: "Aanya & Dev" (featured, a celebration, cover is a
-// video, category Mandap & Stage) and one Tablescapes project.
+// video, category Mandap & Stage), one Tablescapes project and one Haldi
+// project (a ceremony: the slideshow, not the crafts row).
 const mixPage = await launch();
 await mixPage.replace('assets/config.js', configJs.replace('showDemoContent: false', 'showDemoContent: true'));
 await mixPage.goto(SITE + '/', 1500);
@@ -178,9 +211,11 @@ const mixed = await mixPage.eval(`(() => {
   const slides = [...document.querySelectorAll('#edReel .ed-slide')];
   const cards = [...document.querySelectorAll('.bento-card')];
   const stories = [...document.querySelectorAll('.ed-stories .ed-three figure')];
-  const isReal = el => { const m = el.querySelector('img, video') || el; const u = (m.currentSrc || m.src || m.dataset.src || ''); return !/unsplash/.test(u); };
+  // Sample media: Unsplash photos, and the sample films that ship with the site (assets/video/).
+  const isReal = el => { const m = el.querySelector('img, video') || el; const u = (m.currentSrc || m.src || m.dataset.src || ''); return !/unsplash|assets\\/video\\//.test(u); };
   return {
     slides: slides.length, firstReal: isReal(slides[0]), firstOn: slides[0].classList.contains('is-on'),
+    order: slides.map(s => s.dataset.ceremony).join(','),
     onCount: slides.filter(s => s.classList.contains('is-on')).length, restSamples: slides.slice(1).every(s => !isReal(s)),
     cards: cards.length, names: cards.map(c => c.querySelector('.bento-name').textContent),
     realCards: cards.map((c, i) => isReal(c) ? i : -1).filter(i => i >= 0),
@@ -189,9 +224,11 @@ const mixed = await mixPage.eval(`(() => {
     stories: stories.length, realStories: stories.map(isReal), storyFirstHref: stories[0] && stories[0].querySelector('a').getAttribute('href'),
   };
 })()`);
-check('mix: slideshow keeps six slides — the real one first, samples after', mixed.slides === 6 && mixed.firstReal && mixed.firstOn && mixed.onCount === 1 && mixed.restSamples, mixed);
-check('mix: gallery keeps nine cards, in the original order, numbered 01..09', mixed.cards === 9 && mixed.names[0] === 'Mandap & Stage' && mixed.names[8] === 'Bouquets' && mixed.index === '01,02,03,04,05,06,07,08,09', mixed);
-check('mix: the real cards REPLACE the samples with the same heading (positions 1 and 2)', JSON.stringify(mixed.realCards) === '[0,1]', mixed.realCards);
+check('mix: slideshow has the six ceremonies in menu order; Haldi shows its real photo, the rest their samples', mixed.slides === 6 && mixed.order === 'haldi,mehndi,events,sangeet,mandap,reception' && mixed.firstReal && mixed.firstOn && mixed.onCount === 1 && mixed.restSamples, mixed);
+// The sample row has eight cards (no Tablescapes sample); a real craft the
+// samples do not have is added after them. Haldi, a ceremony, is not.
+check('mix: gallery keeps the eight sample cards in order, adds the real Tablescapes after them (not Haldi), numbered 01..09', mixed.cards === 9 && mixed.names[0] === 'Mandap & Stage' && mixed.names[7] === 'Bouquets' && mixed.names[8] === 'Tablescapes' && !mixed.names.includes('Haldi') && mixed.index === '01,02,03,04,05,06,07,08,09', mixed);
+check('mix: a real card REPLACES the sample with the same heading (position 1); one with no sample comes last', JSON.stringify(mixed.realCards) === '[0,8]', mixed.realCards);
 check('mix: the gallery row still pins and slides', mixed.pinned === true, mixed);
 check('mix: celebrations show the real one first, then two samples', mixed.stories === 3 && JSON.stringify(mixed.realStories) === '[true,false,false]' && /aanya-dev/.test(mixed.storyFirstHref), mixed);
 check('mix: no JavaScript errors', mixPage.logs.filter((l) => l.startsWith('EXCEPTION')).length === 0, mixPage.logs);
@@ -200,16 +237,19 @@ check('mix: no JavaScript errors', mixPage.logs.filter((l) => l.startsWith('EXCE
 const keepProjects = db.projects, keepMedia = db.media;
 db.projects = []; db.media = [];
 await mixPage.goto(SITE + '/', 1500);
-await until(mixPage, "document.querySelectorAll('.bento-card').length === 9 && !document.body.innerHTML.includes('res.cloudinary.com') && !document.body.innerHTML.includes('/assets/hero-plate.jpg?')");
+await until(mixPage, "document.querySelectorAll('.bento-card').length === 8 && !document.body.innerHTML.includes('res.cloudinary.com') && !document.body.innerHTML.includes('/assets/hero-plate.jpg?')");
 await sleep(800);
 const emptied = await mixPage.eval(`({ slides: document.querySelectorAll('#edReel .ed-slide').length, cards: document.querySelectorAll('.bento-card').length, stories: document.querySelectorAll('.ed-stories .ed-three figure').length, anyReal: document.body.innerHTML.includes('/media/') })`);
-check('mix: with nothing published the page is the plain sample page (6 / 9 / 3)', emptied.slides === 6 && emptied.cards === 9 && emptied.stories === 3, emptied);
+check('mix: with nothing published the page is the plain sample page (6 / 8 / 3)', emptied.slides === 6 && emptied.cards === 8 && emptied.stories === 3, emptied);
 db.projects = keepProjects; db.media = keepMedia;
 await mixPage.close();
 
 /* ----------------------------------------------- database unreachable ----- */
 await mock.close();
-await page.goto(SITE + '/', 5000);
+// Wait for the page to settle rather than a fixed 5s: a slow load sometimes
+// looked before the cached photos were back and reported an empty page.
+await page.goto(SITE + '/', 1000);
+await until(page, "!document.documentElement.classList.contains('cms-wait') && document.querySelectorAll('#edReel .ed-slide').length >= 1 && document.querySelectorAll('.ed-bento .bento-card').length >= 1", 15000);
 const down = await page.eval(`(() => ({
   waiting: document.documentElement.classList.contains('cms-wait'),
   slides: document.querySelectorAll('#edReel .ed-slide').length,
